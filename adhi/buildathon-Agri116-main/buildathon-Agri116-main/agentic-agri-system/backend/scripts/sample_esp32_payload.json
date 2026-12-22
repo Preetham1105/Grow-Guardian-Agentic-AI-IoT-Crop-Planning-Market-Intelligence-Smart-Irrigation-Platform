@@ -1,0 +1,15 @@
+{
+  "farm_id": 1,
+  "device_id": "esp32-node-01",
+  "soil_moisture": 34.5,
+  "temperature": 29.4,
+  "humidity": 61.2,
+  "soil_ph": 6.45,
+  "light_intensity": 38500.0,
+  "nitrogen": 74.0,
+  "phosphorus": 42.0,
+  "potassium": 39.0,
+  "rainfall_mm": 185.0,
+  "water_available_liters": 7100.0,
+  "source": "esp32"
+}

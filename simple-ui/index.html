@@ -1,0 +1,3065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agentic AI Crop &amp; Resource Optimizer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    /* =====================================================================
+       1. CSS VARIABLES (:root) FOR CLEAN 3D WHITE & EMERALD THEME
+       ===================================================================== */
+    :root {
+      --bg-page: #f1f5f2;          /* Soft green-gray background */
+      --bg-card: #ffffff;          /* Pure white elevated card surface */
+      --bg-subtle: #f4f8f5;        /* Recessed well & row hover tint */
+      --border-card: #d5dfd9;      /* Crisp 1px flat border */
+      --border-row: #e6ece8;       /* Light horizontal row divider */
+      --radius-card: 12px;         /* Card corner radius */
+      --radius-control: 9px;       /* Button / alert corner radius */
+
+      --text-main: #0f172a;        /* Primary dark slate text */
+      --text-heading: #14532d;     /* Deep forest green headings */
+      --text-muted: #64748b;       /* Muted label text */
+      --text-body: #334155;        /* Secondary readable copy */
+
+      --green-primary: #16a34a;    /* Primary emerald action green */
+      --green-light: #22c55e;      /* Glossy top face gradient green */
+      --green-lip: #15803d;        /* 3D physical bottom lip green */
+      --blue-lip: #0369a1;         /* 3D physical bottom lip ocean blue */
+
+      /* 3D Elevation & Recessed Shadows */
+      --shadow-card:
+        0 10px 24px -6px rgba(15, 23, 42, 0.09),
+        0 3px 8px -2px rgba(15, 23, 42, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --shadow-card-hover:
+        0 16px 32px -8px rgba(15, 23, 42, 0.13),
+        0 6px 12px -3px rgba(15, 23, 42, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --shadow-recessed:
+        inset 0 2px 4px rgba(0, 0, 0, 0.06),
+        0 1px 0 rgba(255, 255, 255, 0.85);
+
+      /* Top beveled accent colors for the 5 sensor cards */
+      --accent-moisture: #0284c7;  /* Blue - Soil Moisture */
+      --accent-temp: #ea580c;      /* Orange - Temperature */
+      --accent-humidity: #0d9488;  /* Teal - Humidity */
+      --accent-ph: #7c3aed;        /* Purple - Soil pH */
+      --accent-light: #eab308;     /* Amber/Yellow - Light Intensity (LDR) */
+    }
+
+    /* =====================================================================
+       2. BASIC PAGE SETUP
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(180deg, #eef4f0 0%, var(--bg-page) 100%);
+      color: var(--text-main);
+      padding: 22px 18px 36px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* =====================================================================
+       3. 3D ELEVATED HEADER BAR (TITLE, DROPDOWN & ESP32 PILL)
+       ===================================================================== */
+    .header {
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdfb 100%);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 14px;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .header:hover {
+      transform: perspective(1000px) translateY(-2px);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-heading);
+    }
+
+    .header p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .lang-select {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-card);
+      border-radius: 999px;
+      box-shadow: var(--shadow-recessed);
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .lang-select:focus {
+      outline: 2px solid #86efac;
+      outline-offset: 1px;
+    }
+
+    .status-badge {
+      background-color: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      box-shadow: var(--shadow-recessed);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* =====================================================================
+       4. COLLAPSIBLE FIELD SCENARIO SIMULATOR BAR (LIVE DEMO / VIVA)
+       ===================================================================== */
+    .scenario-drawer {
+      background: linear-gradient(180deg, #ffffff 0%, #fcfdfc 100%);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+
+    .scenario-toggle-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 11px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      color: var(--text-heading);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .scenario-toggle-btn:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .scenario-toggle-meta {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .scenario-panel {
+      display: none;
+      padding: 12px 18px 16px;
+      border-top: 1px solid var(--border-row);
+      background-color: var(--bg-subtle);
+      box-shadow: var(--shadow-recessed);
+    }
+
+    .scenario-panel.open {
+      display: block;
+    }
+
+    .scenario-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .scenario-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border-card);
+      background: linear-gradient(180deg, #ffffff 0%, #f6faf7 100%);
+      box-shadow:
+        0 3px 0 #d1dbd4,
+        0 4px 8px -2px rgba(15, 23, 42, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease;
+    }
+
+    .scenario-btn:hover {
+      border-color: #16a34a;
+    }
+
+    .scenario-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #d1dbd4;
+    }
+
+    .scenario-btn.active {
+      border-color: #16a34a;
+      background: linear-gradient(180deg, #ecfdf5 0%, #dcfce7 100%);
+      box-shadow:
+        0 3px 0 #86efac,
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .scenario-btn strong {
+      display: block;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .scenario-btn span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* =====================================================================
+       5. 5-CARD SENSOR GRID WITH 3D BEVELED TOP ACCENT BARS
+       ===================================================================== */
+    .card {
+      background: linear-gradient(180deg, #ffffff 0%, #fcfdfc 100%);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 18px 20px;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .sensor-grid .card {
+      position: relative;
+      overflow: hidden;
+      padding: 22px 16px 16px;
+      transform-style: preserve-3d;
+    }
+
+    .sensor-grid .card:hover {
+      transform: perspective(1000px) translateY(-4px) rotateX(1.5deg);
+      box-shadow: var(--shadow-card-hover);
+      border-color: #b4c6bc;
+    }
+
+    .sensor-grid .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      box-shadow:
+        inset 0 2px 1px rgba(255, 255, 255, 0.45),
+        inset 0 -1px 1px rgba(0, 0, 0, 0.16),
+        0 1px 2px rgba(15, 23, 42, 0.08);
+      z-index: 2;
+    }
+
+    .sensor-grid .card:nth-child(1)::before {
+      background: linear-gradient(180deg, #38bdf8 0%, var(--accent-moisture) 100%);
+    }
+
+    .sensor-grid .card:nth-child(2)::before {
+      background: linear-gradient(180deg, #fb923c 0%, var(--accent-temp) 100%);
+    }
+
+    .sensor-grid .card:nth-child(3)::before {
+      background: linear-gradient(180deg, #2dd4bf 0%, var(--accent-humidity) 100%);
+    }
+
+    .sensor-grid .card:nth-child(4)::before {
+      background: linear-gradient(180deg, #a78bfa 0%, var(--accent-ph) 100%);
+    }
+
+    .sensor-grid .card:nth-child(5)::before {
+      background: linear-gradient(180deg, #facc15 0%, var(--accent-light) 100%);
+    }
+
+    .sensor-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .sensor-value {
+      font-size: 30px;
+      font-weight: 700;
+      margin: 8px 0 10px;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .sensor-unit {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 3px;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      box-shadow: var(--shadow-recessed);
+    }
+
+    .tag-good {
+      background-color: #dcfce7;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+
+    .tag-low {
+      background-color: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    /* =====================================================================
+       6. SUSTAINABILITY & RESOURCE SAVINGS STRIP (SDG METRICS)
+       ===================================================================== */
+    .sdg-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .sdg-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f9fcfa 100%);
+      border: 1px solid var(--border-card);
+      border-left: 4px solid #16a34a;
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 13px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sdg-card.water {
+      border-left-color: #0284c7;
+    }
+
+    .sdg-card.rain {
+      border-left-color: #0d9488;
+    }
+
+    .sdg-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .sdg-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sdg-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #166534;
+      background: #dcfce7;
+      border: 1px solid #bbf7d0;
+      border-radius: 999px;
+      padding: 3px 9px;
+      white-space: nowrap;
+      box-shadow: var(--shadow-recessed);
+    }
+
+    /* =====================================================================
+       7. MAIN TWO-COLUMN SECTION (AI CROP PLAN + WATER PUMP CONTROL)
+       ===================================================================== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 18px;
+    }
+
+    .main-grid .card:hover {
+      transform: perspective(1000px) translateY(-3px) rotateX(1deg);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-heading);
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-row);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 10px;
+      margin: 0 -10px;
+      border-radius: 7px;
+      border-bottom: 1px solid var(--border-row);
+      font-size: 14px;
+      transition: background-color 0.14s ease;
+    }
+
+    .info-row:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .info-row span {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .info-row strong {
+      text-align: right;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ai-reason {
+      margin-top: 16px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+      border-left: 4px solid var(--green-primary);
+      box-shadow: var(--shadow-recessed);
+      padding: 13px 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-body);
+      border-radius: var(--radius-control);
+    }
+
+    /* =====================================================================
+       8. WATER PUMP CONTROL, LIVE COUNTDOWN, APPROVAL & MODE TOGGLE
+       ===================================================================== */
+    .moisture-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .moisture-card > :not(.water-wave-fill) {
+      position: relative;
+      z-index: 1;
+    }
+
+    .water-wave-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0;
+      opacity: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.15) 0%, rgba(2, 132, 199, 0.25) 100%);
+      border-top: 2px solid rgba(14, 165, 233, 0.5);
+      transition: height 0.6s ease, opacity 0.4s ease;
+    }
+
+    .water-wave-fill::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.35) 50%, transparent 75%);
+      transform: translateX(-100%);
+    }
+
+    .moisture-card.is-irrigating .water-wave-fill {
+      height: 36%;
+      opacity: 1;
+      animation: waveRise 2.8s ease-in-out infinite;
+    }
+
+    .moisture-card.is-irrigating .water-wave-fill::before {
+      animation: waterShimmer 2.2s linear infinite;
+    }
+
+    .pump-card {
+      transition: transform 0.22s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .pump-card.pump-card-active {
+      border-color: #38bdf8;
+      animation: cardWaterGlow 2.2s ease-in-out infinite;
+    }
+
+    .alert-box {
+      background-color: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      box-shadow: var(--shadow-recessed);
+      padding: 12px 14px;
+      border-radius: var(--radius-control);
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+      transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+
+    .alert-box.ok {
+      background-color: #ecfdf5;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .alert-box.active-irrigation {
+      background-color: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+
+    /* Live Countdown & Water Dispensed Status Well */
+    .countdown-box {
+      display: none;
+      margin-bottom: 14px;
+      padding: 11px 14px;
+      border-radius: var(--radius-control);
+      background-color: #f0f9ff;
+      border: 1px solid #bae6fd;
+      box-shadow: var(--shadow-recessed);
+      font-size: 13px;
+      color: #0c4a6e;
+    }
+
+    .countdown-box.visible {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .countdown-timer {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #0284c7;
+    }
+
+    .dispensed-liters {
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #0369a1;
+    }
+
+    /* Pending Farmer Approval Box (Human Approval Mode) */
+    .approval-box {
+      display: none;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-control);
+      background-color: #fffbeb;
+      border: 1px solid #fcd34d;
+      box-shadow: var(--shadow-recessed);
+      font-size: 12.5px;
+      color: #78350f;
+    }
+
+    .approval-box.visible {
+      display: block;
+    }
+
+    .btn-approve {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+      border: 1px solid #15803d;
+      border-radius: var(--radius-control);
+      box-shadow: 0 4px 0 #15803d, inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+    }
+
+    .btn-approve:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #15803d;
+    }
+
+    /* Tactile 3D Pushable Hardware Switch */
+    .btn-pump {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      padding: 14px 16px;
+      margin-bottom: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+      background: linear-gradient(180deg, var(--green-light) 0%, var(--green-primary) 100%);
+      border: 1px solid #15803d;
+      border-radius: var(--radius-control);
+      box-shadow:
+        0 6px 0 var(--green-lip),
+        0 10px 18px -4px rgba(21, 128, 61, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.25s ease;
+    }
+
+    .btn-pump:hover {
+      background: linear-gradient(180deg, #2bd469 0%, #16a34a 100%);
+    }
+
+    .btn-pump:active {
+      transform: translateY(4px);
+      box-shadow:
+        0 2px 0 var(--green-lip),
+        0 4px 8px -2px rgba(21, 128, 61, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-pump.pump-active {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: var(--blue-lip);
+      box-shadow:
+        0 6px 0 var(--blue-lip),
+        0 10px 20px -4px rgba(2, 132, 199, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.48);
+      animation: pumpPulse 1.9s ease-in-out infinite;
+    }
+
+    .btn-pump.pump-active:hover {
+      background: linear-gradient(135deg, #0369a1, #0284c7);
+    }
+
+    .btn-pump.pump-active:active {
+      transform: translateY(4px);
+      animation: none;
+      box-shadow:
+        0 2px 0 var(--blue-lip),
+        0 4px 10px -2px rgba(2, 132, 199, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-pump.pump-active::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -60%;
+      width: 55%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.34) 50%, transparent 80%);
+      animation: waterShimmer 1.8s linear infinite;
+      pointer-events: none;
+    }
+
+    .turbine-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      animation: spinTurbine 1.4s linear infinite;
+    }
+
+    @keyframes pumpPulse {
+      0%, 100% {
+        box-shadow:
+          0 6px 0 var(--blue-lip),
+          0 10px 18px -2px rgba(14, 165, 233, 0.38),
+          0 0 0 0 rgba(14, 165, 233, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.48);
+      }
+      50% {
+        box-shadow:
+          0 6px 0 var(--blue-lip),
+          0 12px 22px -2px rgba(14, 165, 233, 0.48),
+          0 0 0 8px rgba(14, 165, 233, 0),
+          inset 0 1px 0 rgba(255, 255, 255, 0.48);
+      }
+    }
+
+    @keyframes cardWaterGlow {
+      0%, 100% {
+        box-shadow: var(--shadow-card), 0 0 0 2px rgba(56, 189, 248, 0.25);
+      }
+      50% {
+        box-shadow: var(--shadow-card-hover), 0 0 0 6px rgba(14, 165, 233, 0.15);
+      }
+    }
+
+    @keyframes waterShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(340%); }
+    }
+
+    @keyframes waveRise {
+      0%, 100% { height: 30%; }
+      50% { height: 42%; }
+    }
+
+    @keyframes spinTurbine {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .btn-auto {
+      width: 100%;
+      margin-top: 8px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-body);
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f3 100%);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-control);
+      box-shadow: 0 3px 0 #cbd5e1, inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      cursor: pointer;
+      display: none;
+    }
+
+    .btn-auto:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #cbd5e1;
+    }
+
+    /* Interactive Agent Mode Segmented Toggle (Auto AI vs Human Approval) */
+    .mode-switch-wrap {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-row);
+    }
+
+    .mode-switch-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+      text-align: center;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-control);
+      box-shadow: var(--shadow-recessed);
+    }
+
+    .mode-btn {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background-color: #ffffff;
+      color: #14532d;
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    .sync-note {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================================
+       9. BOTTOM TWO-COLUMN SECTION (24H CHART + AGENT DECISION LOG)
+       ===================================================================== */
+    .bottom-analytics-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 270px;
+      width: 100%;
+    }
+
+    .chart-legend-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .decision-log-list {
+      max-height: 275px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-right: 4px;
+    }
+
+    /* Compact 1-Line Timeline Item */
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-row);
+      border-radius: 8px;
+      padding: 9px 12px;
+      box-shadow: var(--shadow-recessed);
+      font-size: 12.5px;
+    }
+
+    .log-main {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .log-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .log-dot.pump {
+      background-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.16);
+    }
+
+    .log-dot.good {
+      background-color: #16a34a;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
+    }
+
+    .log-dot.warn {
+      background-color: #d97706;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
+    }
+
+    .log-text {
+      color: var(--text-body);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-text strong {
+      color: var(--text-main);
+    }
+
+    .log-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       10. MOBILE & TABLET RESPONSIVENESS
+       ===================================================================== */
+    @media (max-width: 1040px) {
+      .sensor-grid {
+        grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      }
+
+      .scenario-buttons {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .bottom-analytics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 840px) {
+      .main-grid,
+      .sdg-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 12px;
+      }
+
+      .header {
+        padding: 16px;
+      }
+
+      .header h1 {
+        font-size: 18px;
+      }
+
+      .sensor-value {
+        font-size: 26px;
+      }
+
+      .scenario-buttons {
+        grid-template-columns: 1fr;
+      }
+
+      .log-text {
+        white-space: normal;
+      }
+
+      .chat-fab {
+        right: 14px;
+        bottom: 14px;
+        padding: 11px 16px;
+        font-size: 0.85rem;
+      }
+
+      .chat-panel {
+        right: 12px;
+        left: 12px;
+        width: auto;
+        bottom: 76px;
+        height: 70vh;
+        max-height: 520px;
+      }
+    }
+
+    /* =====================================================================
+       7. FLOATING FARMER AI CHATBOT WIDGET (3D TACTILE EMERALD & WHITE)
+       ===================================================================== */
+    .chat-fab {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 950;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--green-light) 0%, var(--green-primary) 100%);
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow:
+        0 5px 0 var(--green-lip),
+        0 14px 26px rgba(15, 23, 42, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    .chat-fab:hover {
+      filter: brightness(1.04);
+      transform: translateY(-2px);
+    }
+
+    .chat-fab:active {
+      transform: translateY(3px);
+      box-shadow:
+        0 2px 0 var(--green-lip),
+        0 6px 12px rgba(15, 23, 42, 0.18);
+    }
+
+    .chat-fab-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #bbf7d0;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .chat-panel {
+      position: fixed;
+      right: 22px;
+      bottom: 88px;
+      width: 390px;
+      max-width: calc(100vw - 24px);
+      height: 520px;
+      max-height: calc(100vh - 110px);
+      z-index: 960;
+      display: none;
+      flex-direction: column;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow:
+        0 24px 48px -12px rgba(15, 23, 42, 0.26),
+        0 8px 18px -4px rgba(15, 23, 42, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    .chat-panel.open {
+      display: flex;
+      animation: chatPopIn 0.18s ease-out;
+    }
+
+    @keyframes chatPopIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 15px;
+      background: linear-gradient(135deg, #14532d 0%, #15803d 100%);
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .chat-header-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .chat-header-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chat-header-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .chat-engine-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      color: #ecfdf5;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .chat-header-sub {
+      font-size: 0.74rem;
+      color: #dcfce7;
+      opacity: 0.92;
+    }
+
+    .chat-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 1.15rem;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .chat-close-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .chat-chips {
+      display: flex;
+      gap: 6px;
+      padding: 9px 12px;
+      overflow-x: auto;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-row);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.03);
+      flex-shrink: 0;
+    }
+
+    .chat-chip {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-heading);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 0 #e2e8f0;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .chat-chip:hover {
+      background: #ecfdf5;
+      border-color: #86efac;
+    }
+
+    .chat-chip:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #e2e8f0;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 13px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #f6faf7;
+      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .chat-msg {
+      max-width: 86%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .chat-msg.user {
+      align-self: flex-end;
+      background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 4px 10px rgba(21, 128, 61, 0.22);
+    }
+
+    .chat-msg.assistant {
+      align-self: flex-start;
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border-card);
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    .chat-msg.typing {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .chat-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #ffffff;
+      border-top: 1px solid var(--border-row);
+      flex-shrink: 0;
+    }
+
+    .chat-input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 0.86rem;
+      outline: none;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .chat-input:focus {
+      border-color: var(--green-primary);
+      background: #ffffff;
+    }
+
+    .chat-send-btn {
+      padding: 9px 15px;
+      border: none;
+      border-radius: 9px;
+      background: linear-gradient(180deg, var(--green-light) 0%, var(--green-primary) 100%);
+      color: #ffffff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--green-lip);
+      flex-shrink: 0;
+    }
+
+    .chat-send-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .chat-send-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--green-lip);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Top Header -->
+    <header class="header">
+      <div>
+        <h1 id="titleText">Agentic AI Crop &amp; Resource Optimizer</h1>
+        <p id="subtitleText">Live IoT Field Monitoring &amp; Autonomous Irrigation</p>
+      </div>
+
+      <div class="header-actions">
+        <select id="langSelect" class="lang-select" aria-label="Select Dashboard Language">
+          <option value="en">English</option>
+          <option value="kn">ಕನ್ನಡ (Kannada)</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+          <option value="ta">தமிழ் (Tamil)</option>
+          <option value="te">తెలుగు (Telugu)</option>
+          <option value="ml">മലയാളം (Malayalam)</option>
+        </select>
+
+        <div class="status-badge" id="espStatusBadge">&#9679; ESP32 Connected</div>
+      </div>
+    </header>
+
+    <!-- Collapsible Field Scenario Simulator Drawer (For Live Demo / Viva) -->
+    <section class="scenario-drawer" aria-label="Field Scenario Simulator">
+      <button type="button" class="scenario-toggle-btn" id="scenarioToggleBtn" onclick="toggleScenarioDrawer()">
+        <span id="scenarioBarTitle">&#9881; Simulate Field Scenario</span>
+        <span class="scenario-toggle-meta" id="scenarioBarHint">Click to expand live viva presets &#9662;</span>
+      </button>
+      <div class="scenario-panel" id="scenarioPanel">
+        <div class="scenario-buttons">
+          <button type="button" class="scenario-btn" data-scenario="normal_optimal" onclick="triggerScenario('normal_optimal')">
+            <strong id="scNormalTitle">Normal Optimal</strong>
+            <span id="scNormalDesc">Moisture 55% &bull; 30°C &bull; Rain 20%</span>
+          </button>
+          <button type="button" class="scenario-btn" data-scenario="dry_drought" onclick="triggerScenario('dry_drought')">
+            <strong id="scDroughtTitle">Dry Soil / Drought</strong>
+            <span id="scDroughtDesc">Moisture 28% &bull; 920 lux &bull; Rain 10%</span>
+          </button>
+          <button type="button" class="scenario-btn" data-scenario="rain_incoming" onclick="triggerScenario('rain_incoming')">
+            <strong id="scRainTitle">Rain Incoming</strong>
+            <span id="scRainDesc">Moisture 35% &bull; RH 85% &bull; Rain 82%</span>
+          </button>
+          <button type="button" class="scenario-btn" data-scenario="heatwave_stress" onclick="triggerScenario('heatwave_stress')">
+            <strong id="scHeatTitle">Heatwave Stress</strong>
+            <span id="scHeatDesc">41°C &bull; 1100 lux &bull; Moisture 38%</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 Live Sensor Cards -->
+    <section class="sensor-grid" aria-label="Live Sensor Telemetry">
+      <div class="card moisture-card" id="moistureCard">
+        <div class="water-wave-fill" aria-hidden="true"></div>
+        <div class="sensor-label" id="moistureLabel">Soil Moisture</div>
+        <div class="sensor-value" id="moistureVal">34%</div>
+        <span class="tag tag-low" id="moistureTag">Low - Needs Water</span>
+      </div>
+
+      <div class="card">
+        <div class="sensor-label" id="tempLabel">Temperature (DHT22)</div>
+        <div class="sensor-value" id="tempVal">28°C</div>
+        <span class="tag tag-good" id="tempTag">Optimal</span>
+      </div>
+
+      <div class="card">
+        <div class="sensor-label" id="humidityLabel">Humidity (DHT22)</div>
+        <div class="sensor-value" id="humidityVal">62%</div>
+        <span class="tag tag-good" id="humidityTag">Good</span>
+      </div>
+
+      <div class="card">
+        <div class="sensor-label" id="phLabel">Soil pH Level</div>
+        <div class="sensor-value" id="phVal">6.5</div>
+        <span class="tag tag-good" id="phTag">Balanced</span>
+      </div>
+
+      <div class="card">
+        <div class="sensor-label" id="lightLabel">Light Intensity (LDR)</div>
+        <div class="sensor-value" id="lightVal">640<span class="sensor-unit">lux</span></div>
+        <span class="tag tag-good" id="lightTag">Optimal Sunlight</span>
+      </div>
+    </section>
+
+    <!-- Sustainability & Resource Savings Strip (SDG Metrics) -->
+    <section class="sdg-strip" aria-label="Sustainability and Resource Savings">
+      <div class="sdg-card water">
+        <div>
+          <div class="sdg-title" id="sdgWaterLabel">Water Saved vs. Fixed Schedule</div>
+          <div class="sdg-value" id="sdgWaterVal">34% / 4,640 L saved</div>
+        </div>
+        <span class="sdg-badge">SDG 6</span>
+      </div>
+
+      <div class="sdg-card">
+        <div>
+          <div class="sdg-title" id="sdgFertLabel">Fertilizer Optimization</div>
+          <div class="sdg-value" id="sdgFertVal">22% NPK reduction</div>
+        </div>
+        <span class="sdg-badge">SDG 12</span>
+      </div>
+
+      <div class="sdg-card rain">
+        <div>
+          <div class="sdg-title" id="sdgRainLabel">Rain-Delay Events</div>
+          <div class="sdg-value" id="sdgRainVal">3 avoided runs</div>
+        </div>
+        <span class="sdg-badge">SDG 13</span>
+      </div>
+    </section>
+
+    <!-- Main Section: AI Recommendation & Water Pump Control -->
+    <section class="main-grid">
+      <!-- Left Card: Agentic AI Crop & Resource Plan -->
+      <div class="card">
+        <div class="section-title" id="aiPlanTitle">Agentic AI Crop &amp; Resource Plan</div>
+
+        <div class="info-row">
+          <span id="cropLabel">Recommended Crop</span>
+          <strong id="cropVal">Ragi (Finger Millet)</strong>
+        </div>
+        <div class="info-row">
+          <span id="scheduleLabel">Irrigation Schedule</span>
+          <strong id="scheduleVal">15 Mins (Auto-Scheduled)</strong>
+        </div>
+        <div class="info-row">
+          <span id="waterLabel">Water Requirement</span>
+          <strong id="waterVal">450 Liters / Day</strong>
+        </div>
+        <div class="info-row">
+          <span id="fertilizerLabel">Fertilizer Suggestion</span>
+          <strong id="fertilizerVal">Organic Compost + Low Urea</strong>
+        </div>
+
+        <div class="ai-reason" id="aiReasonBox">
+          <strong id="aiReasonHeading">AI Reasoning:</strong>
+          <span id="aiReasonText">
+            Soil moisture dropped to 34% while temperature is 28°C. Based on soil pH (6.5) and weather forecast, activating the water pump for 15 minutes will restore optimal moisture without wasting water.
+          </span>
+        </div>
+      </div>
+
+      <!-- Right Card: Water Pump Control -->
+      <div class="card pump-card" id="pumpCard">
+        <div class="section-title" id="pumpTitle">Water Pump Control</div>
+
+        <div class="alert-box" id="alertBox">
+          <strong id="alertHeading">Alert:</strong>
+          <span id="alertText">Soil moisture is below 42%. Watering is recommended.</span>
+        </div>
+
+        <!-- Live Irrigation Countdown & Water Dispensed Box -->
+        <div class="countdown-box" id="countdownBox">
+          <div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;" id="countdownLabel">Time Remaining</div>
+            <div class="countdown-timer" id="countdownTimer">00:00</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;" id="dispensedLabel">Water Dispensed</div>
+            <div class="dispensed-liters" id="dispensedVal">0.0 L</div>
+          </div>
+        </div>
+
+        <!-- Pending Farmer Approval Banner (shown in Human Approval Mode) -->
+        <div class="approval-box" id="approvalBox">
+          <strong id="pendingHeading">Pending Farmer Approval:</strong>
+          <p id="pendingReasonText" style="margin-top:4px;"></p>
+          <button type="button" class="btn-approve" id="approveBtn" onclick="approveIrrigation()">
+            Approve &amp; Start Pump
+          </button>
+        </div>
+
+        <button id="pumpBtn" class="btn-pump" onclick="togglePump()">
+          Turn Water Pump ON
+        </button>
+
+        <button id="autoBtn" class="btn-auto" onclick="resetToAuto()">
+          Return to Auto AI Mode
+        </button>
+
+        <!-- Interactive Agent Mode Toggle (Auto AI vs Human Approval) -->
+        <div class="mode-switch-wrap">
+          <span class="mode-switch-label" id="agentModeLabel">Agent Control Policy</span>
+          <div class="mode-switch" role="group" aria-label="Agent Mode Toggle">
+            <button type="button" class="mode-btn active" id="modeAutoBtn" onclick="setAgentMode('auto')">
+              Auto AI Mode
+            </button>
+            <button type="button" class="mode-btn" id="modeHumanBtn" onclick="setAgentMode('human_approval')">
+              Human Approval Mode
+            </button>
+          </div>
+        </div>
+
+        <p class="sync-note" id="syncNote">Live Preview Mode</p>
+      </div>
+    </section>
+
+    <!-- Bottom Two-Column Section: 24h Historical Trend Chart + Agent Decision Log -->
+    <section class="bottom-analytics-grid" aria-label="Telemetry History and Agent Log">
+      <!-- Left: Field Telemetry & Irrigation History (Chart.js) -->
+      <div class="card">
+        <div class="section-title">
+          <span id="chartTitle">Field Telemetry &amp; Irrigation History</span>
+          <span class="chart-legend-note" id="chartHint">Blue shaded bands = Pump Active</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="telemetryChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Right: Agent Decision Log -->
+      <div class="card">
+        <div class="section-title">
+          <span id="logTitle">Agent Decision Log</span>
+          <span class="chart-legend-note" id="logCount">Live Trace</span>
+        </div>
+        <div class="decision-log-list" id="decisionLogList"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Translations, Countdown, Chart.js, Scenario Simulator & Backend Integration -->
+  <script>
+    const API_BASE = window.location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
+    const FLOW_RATE_LPS = 1.5;
+
+    /* 6-Language Translation Dictionary: English, Kannada, Hindi, Tamil, Telugu, Malayalam */
+    const translations = {
+      en: {
+        title: "Agentic AI Crop & Resource Optimizer",
+        subtitle: "Live IoT Field Monitoring & Autonomous Irrigation",
+        espConnected: "● ESP32 Connected",
+        scenarioBarTitle: "⚙ Simulate Field Scenario",
+        scenarioBarHint: "Click to expand live viva presets ▾",
+        scNormalTitle: "Normal Optimal",
+        scNormalDesc: "Moisture 55% • 30°C • Rain 20%",
+        scDroughtTitle: "Dry Soil / Drought",
+        scDroughtDesc: "Moisture 28% • 920 lux • Rain 10%",
+        scRainTitle: "Rain Incoming",
+        scRainDesc: "Moisture 35% • RH 85% • Rain 82%",
+        scHeatTitle: "Heatwave Stress",
+        scHeatDesc: "41°C • 1100 lux • Moisture 38%",
+        moistureLabel: "Soil Moisture",
+        tempLabel: "Temperature (DHT22)",
+        humidityLabel: "Humidity (DHT22)",
+        phLabel: "Soil pH Level",
+        lightLabel: "Light Intensity (LDR)",
+        tagLowWater: "Low - Needs Water",
+        tagOptimal: "Optimal",
+        tagGood: "Good",
+        tagBalanced: "Balanced",
+        tagWarm: "Warm",
+        tagLow: "Low",
+        tagAcidic: "Acidic",
+        tagAlkaline: "Alkaline",
+        tagLightOptimal: "Optimal Sunlight",
+        tagLightLow: "Low Light",
+        tagLightHigh: "High UV",
+        sdgWaterLabel: "Water Saved vs. Fixed Schedule",
+        sdgFertLabel: "Fertilizer Optimization",
+        sdgRainLabel: "Rain-Delay Events",
+        savedWord: "saved",
+        npkReduction: "NPK reduction",
+        avoidedRuns: "avoided runs",
+        aiPlanTitle: "Agentic AI Crop & Resource Plan",
+        cropLabel: "Recommended Crop",
+        scheduleLabel: "Irrigation Schedule",
+        waterLabel: "Water Requirement",
+        fertilizerLabel: "Fertilizer Suggestion",
+        defaultCrop: "Ragi (Finger Millet)",
+        defaultSchedule: "15 Mins (Auto-Scheduled)",
+        defaultWater: "450 Liters / Day",
+        defaultFertilizer: "Organic Compost + Low Urea",
+        aiReasonHeading: "AI Reasoning:",
+        defaultReason:
+          "Soil moisture dropped to 34% while temperature is 28°C and sunlight is 640 lux. Based on soil pH (6.5) and weather forecast, activating the water pump restores optimal moisture without wasting water.",
+        pumpTitle: "Water Pump Control",
+        alertHeading: "Alert:",
+        statusOkHeading: "Status OK:",
+        activeIrrigationHeading: "Active Irrigation:",
+        pendingApprovalHeading: "Pending Farmer Approval:",
+        alertDry: "Soil moisture is below 42%. Watering is recommended.",
+        alertHealthy: "Soil moisture is healthy. No immediate watering needed.",
+        activeIrrigationText: "Supplying water to field...",
+        pendingApprovalBanner: "AI recommends irrigation. Awaiting your approval to start pump.",
+        approveBtn: "Approve & Start Pump",
+        countdownLabel: "Time Remaining",
+        dispensedLabel: "Water Dispensed",
+        remainingWord: "remaining",
+        pumpBtnTurnOn: "Turn Water Pump ON",
+        pumpBtnTurnOff: "Water Pump RUNNING (Click to Stop)",
+        autoBtn: "Return to Auto AI Mode",
+        agentModeLabel: "Agent Control Policy",
+        modeAutoBtn: "Auto AI Mode",
+        modeHumanBtn: "Human Approval Mode",
+        standbySchedule: "Standby (No Water Needed)",
+        pendingSchedule: "Pending Farmer Approval",
+        manualOn: "Manual ON",
+        manualOff: "Manual OFF",
+        litersPerDay: "Liters / Day",
+        previewNote: "Live Preview Mode",
+        liveNoteAuto: "Auto AI Mode • Updated",
+        liveNoteHuman: "Human Approval Mode • Updated",
+        liveNoteManual: "Manual Override • Updated",
+        chartTitle: "Field Telemetry & Irrigation History",
+        chartHint: "Blue shaded zones = Pump Active",
+        logTitle: "Agentic AI Reasoning & Action Log",
+        logCount: "Latest 8 events"
+      },
+      kn: {
+        title: "ಏಜೆಂಟಿಕ್ AI ಬೆಳೆ ಮತ್ತು ಸಂಪನ್ಮೂಲ ನಿರ್ವಾಹಕ",
+        subtitle: "ನೇರ IoT ಕ್ಷೇತ್ರ ಮೇಲ್ವಿಚಾರಣೆ ಮತ್ತು ಸ್ವಯಂಚಾಲಿತ ನೀರಾವರಿ",
+        espConnected: "● ESP32 ಸಂಪರ್ಕಿತವಾಗಿದೆ",
+        scenarioBarTitle: "⚙ ಕ್ಷೇತ್ರ ಸನ್ನಿವೇಶ ಸಿಮ್ಯುಲೇಶನ್",
+        scenarioBarHint: "ಲೈವ್ ಡೆಮೊ ಆಯ್ಕೆಗಳನ್ನು ತೆರೆಯಿರಿ ▾",
+        scNormalTitle: "ಸಾಮಾನ್ಯ ಉತ್ತಮ",
+        scNormalDesc: "ತೇವಾಂಶ 55% • 30°C • ಮಳೆ 20%",
+        scDroughtTitle: "ಒಣ ಮಣ್ಣು / ಬರ",
+        scDroughtDesc: "ತೇವಾಂಶ 28% • 920 lux • ಮಳೆ 10%",
+        scRainTitle: "ಮಳೆ ಮುನ್ಸೂಚನೆ",
+        scRainDesc: "ತೇವಾಂಶ 35% • RH 85% • ಮಳೆ 82%",
+        scHeatTitle: "ಬಿಸಿಲಿನ ಒತ್ತಡ",
+        scHeatDesc: "41°C • 1100 lux • ತೇವಾಂಶ 38%",
+        moistureLabel: "ಮಣ್ಣಿನ ತೇವಾಂಶ",
+        tempLabel: "ತಾಪಮಾನ (DHT22)",
+        humidityLabel: "ಆರ್ದ್ರತೆ (DHT22)",
+        phLabel: "ಮಣ್ಣಿನ pH ಮಟ್ಟ",
+        lightLabel: "ಬೆಳಕಿನ ತೀವ್ರತೆ (LDR)",
+        tagLowWater: "ಕಡಿಮೆ - ನೀರು ಅಗತ್ಯವಿದೆ",
+        tagOptimal: "ಉತ್ತಮ",
+        tagGood: "ಸರಿ ಇದೆ",
+        tagBalanced: "ಸಮತೋಲಿತ",
+        tagWarm: "ಬಿಸಿ",
+        tagLow: "ಕಡಿಮೆ",
+        tagAcidic: "ಆಮ್ಲೀಯ",
+        tagAlkaline: "ಕ್ಷಾರೀಯ",
+        tagLightOptimal: "ಉತ್ತಮ ಸೂರ್ಯಪ್ರಕಾಶ",
+        tagLightLow: "ಕಡಿಮೆ ಬೆಳಕು",
+        tagLightHigh: "ಅಧಿಕ UV",
+        sdgWaterLabel: "ಉಳಿಸಿದ ನೀರು (ನಿಗದಿತ ವೇಳಾಪಟ್ಟಿಗೆ ಹೋಲಿಕೆ)",
+        sdgFertLabel: "ಗೊಬ್ಬರ ಉಳಿತಾಯ",
+        sdgRainLabel: "ಮಳೆ-ವಿಳಂಬ ಘಟನೆಗಳು",
+        savedWord: "ಉಳಿತಾಯ",
+        npkReduction: "NPK ಕಡಿತ",
+        avoidedRuns: "ತಡೆದ ಚಾಲನೆಗಳು",
+        aiPlanTitle: "ಏಜೆಂಟಿಕ್ AI ಬೆಳೆ ಮತ್ತು ಸಂಪನ್ಮೂಲ ಯೋಜನೆ",
+        cropLabel: "ಶಿಫಾರಸು ಮಾಡಿದ ಬೆಳೆ",
+        scheduleLabel: "ನೀರಾವರಿ ವೇಳಾಪಟ್ಟಿ",
+        waterLabel: "ನೀರಿನ ಅಗತ್ಯ",
+        fertilizerLabel: "ಗೊಬ್ಬರ ಸಲಹೆ",
+        defaultCrop: "ರಾಗಿ (ಫಿಂಗರ್ ಮಿಲೆಟ್)",
+        defaultSchedule: "15 ನಿಮಿಷಗಳು (ಸ್ವಯಂಚಾಲಿತ)",
+        defaultWater: "ದಿನಕ್ಕೆ 450 ಲೀಟರ್",
+        defaultFertilizer: "ಸಾವಯವ ಗೊಬ್ಬರ + ಕಡಿಮೆ ಯೂರಿಯಾ",
+        aiReasonHeading: "AI ವಿಶ್ಲೇಷಣೆ:",
+        defaultReason:
+          "ತಾಪಮಾನ 28°C ಮತ್ತು ಬೆಳಕು 640 lux ಇರುವಾಗ ಮಣ್ಣಿನ ತೇವಾಂಶ 34% ಕ್ಕೆ ಇಳಿದಿದೆ. ಮಣ್ಣಿನ pH (6.5) ಆಧಾರದ ಮೇಲೆ ನೀರು ವ್ಯರ್ಥವಾಗದಂತೆ ಪಂಪ್ ಚಾಲನೆ ಮಾಡಲಾಗುತ್ತದೆ.",
+        pumpTitle: "ನೀರಿನ ಪಂಪ್ ನಿಯಂತ್ರಣ",
+        alertHeading: "ಎಚ್ಚರಿಕೆ:",
+        statusOkHeading: "ಸ್ಥಿತಿ ಉತ್ತಮ:",
+        activeIrrigationHeading: "ಸಕ್ರಿಯ ನೀರಾವರಿ:",
+        pendingApprovalHeading: "ರೈತರ ಅನುಮತಿ ಬಾಕಿ ಇದೆ:",
+        alertDry: "ಮಣ್ಣಿನ ತೇವಾಂಶ 42% ಕ್ಕಿಂತ ಕಡಿಮೆಯಿದೆ. ನೀರಾವರಿ ಶಿಫಾರಸು ಮಾಡಲಾಗಿದೆ.",
+        alertHealthy: "ಮಣ್ಣಿನ ತೇವಾಂಶ ಉತ್ತಮವಾಗಿದೆ. ತಕ್ಷಣ ನೀರು ಹಾಯಿಸುವ ಅಗತ್ಯವಿಲ್ಲ.",
+        activeIrrigationText: "ಹೊಲಕ್ಕೆ ನೀರು ಸರಬರಾಜು ಮಾಡಲಾಗುತ್ತಿದೆ...",
+        pendingApprovalBanner: "AI ನೀರಾವರಿಯನ್ನು ಶಿಫಾರಸು ಮಾಡಿದೆ. ಪಂಪ್ ಪ್ರಾರಂಭಿಸಲು ನಿಮ್ಮ ಅನುಮತಿ ಬೇಕಿದೆ.",
+        approveBtn: "ಅನುಮೋದಿಸಿ ಮತ್ತು ಪಂಪ್ ಪ್ರಾರಂಭಿಸಿ",
+        countdownLabel: "ಉಳಿದ ಸಮಯ",
+        dispensedLabel: "ಪೂರೈಸಿದ ನೀರು",
+        remainingWord: "ಬಾಕಿ",
+        pumpBtnTurnOn: "ನೀರಿನ ಪಂಪ್ ON ಮಾಡಿ",
+        pumpBtnTurnOff: "ಪಂಪ್ ಚಾಲನೆಯಲ್ಲಿದೆ (ನಿಲ್ಲಿಸಲು ಒತ್ತಿರಿ)",
+        autoBtn: "ಸ್ವಯಂ AI ಮೋಡ್‌ಗೆ ಹಿಂತಿರುಗಿ",
+        agentModeLabel: "ಏಜೆಂಟ್ ನಿಯಂತ್ರಣ ವಿಧಾನ",
+        modeAutoBtn: "ಸ್ವಯಂ AI ಮೋಡ್",
+        modeHumanBtn: "ಮಾನವ ಅನುಮೋದನೆ ಮೋಡ್",
+        standbySchedule: "ಸ್ಟ್ಯಾಂಡ್‌ಬೈ (ನೀರು ಅಗತ್ಯವಿಲ್ಲ)",
+        pendingSchedule: "ರೈತರ ಅನುಮತಿ ಬಾಕಿ",
+        manualOn: "ಹಸ್ತಚಾಲಿತ ON",
+        manualOff: "ಹಸ್ತಚಾಲಿತ OFF",
+        litersPerDay: "ಲೀಟರ್ / ದಿನ",
+        previewNote: "ಲೈವ್ ಪೂರ್ವವೀಕ್ಷಣೆ ಮೋಡ್",
+        liveNoteAuto: "ಸ್ವಯಂ AI ಮೋಡ್ • ನವೀಕರಿಸಲಾಗಿದೆ",
+        liveNoteHuman: "ಮಾನವ ಅನುಮೋದನೆ ಮೋಡ್ • ನವೀಕರಿಸಲಾಗಿದೆ",
+        liveNoteManual: "ಹಸ್ತಚಾಲಿತ ನಿಯಂತ್ರಣ • ನವೀಕರಿಸಲಾಗಿದೆ",
+        chartTitle: "ಕ್ಷೇತ್ರ ಟೆಲಿಮೆಟ್ರಿ ಮತ್ತು ನೀರಾವರಿ ಇತಿಹಾಸ",
+        chartHint: "ನೀಲಿ ವಲಯ = ಪಂಪ್ ಚಾಲನೆ",
+        logTitle: "ಏಜೆಂಟ್ ನಿರ್ಧಾರ ಲಾಗ್",
+        logCount: "ಇತ್ತೀಚಿನ 8 ಘಟನೆಗಳು"
+      },
+      hi: {
+        title: "एजेंटिक AI फसल और संसाधन अनुकूलक",
+        subtitle: "लाइव IoT खेत निगरानी और स्वचालित सिंचाई",
+        espConnected: "● ESP32 जुड़ा हुआ है",
+        scenarioBarTitle: "⚙ खेत परिदृश्य सिमुलेशन",
+        scenarioBarHint: "लाइव डेमो प्रीसेट खोलें ▾",
+        scNormalTitle: "सामान्य उत्तम",
+        scNormalDesc: "नमी 55% • 30°C • बारिश 20%",
+        scDroughtTitle: "सूखी मिट्टी / सूखा",
+        scDroughtDesc: "नमी 28% • 920 lux • बारिश 10%",
+        scRainTitle: "बारिश की संभावना",
+        scRainDesc: "नमी 35% • RH 85% • बारिश 82%",
+        scHeatTitle: "लू / हीटवेव तनाव",
+        scHeatDesc: "41°C • 1100 lux • नमी 38%",
+        moistureLabel: "मिट्टी की नमी",
+        tempLabel: "तापमान (DHT22)",
+        humidityLabel: "वायु नमी (DHT22)",
+        phLabel: "मिट्टी का pH स्तर",
+        lightLabel: "प्रकाश तीव्रता (LDR)",
+        tagLowWater: "कम - पानी की आवश्यकता",
+        tagOptimal: "उत्तम",
+        tagGood: "अच्छा",
+        tagBalanced: "संतुलित",
+        tagWarm: "गर्म",
+        tagLow: "कम",
+        tagAcidic: "अम्लीय",
+        tagAlkaline: "क्षारीय",
+        tagLightOptimal: "उत्तम धूप",
+        tagLightLow: "कम प्रकाश",
+        tagLightHigh: "उच्च UV",
+        sdgWaterLabel: "पानी की बचत (तय शेड्यूल से)",
+        sdgFertLabel: "उर्वरक अनुकूलन",
+        sdgRainLabel: "बारिश-रोक घटनाएं",
+        savedWord: "बचत",
+        npkReduction: "NPK कमी",
+        avoidedRuns: "बचे हुए पंप चक्र",
+        aiPlanTitle: "एजेंटिक AI फसल और संसाधन योजना",
+        cropLabel: "सुझाई गई फसल",
+        scheduleLabel: "सिंचाई समय-सारणी",
+        waterLabel: "पानी की आवश्यकता",
+        fertilizerLabel: "उर्वरक सुझाव",
+        defaultCrop: "रागी (फिंगर मिलेट)",
+        defaultSchedule: "15 मिनट (स्वचालित)",
+        defaultWater: "450 लीटर / दिन",
+        defaultFertilizer: "जैविक खाद + कम यूरिया",
+        aiReasonHeading: "AI तर्क:",
+        defaultReason:
+          "तापमान 28°C और प्रकाश 640 lux होने पर मिट्टी की नमी 34% तक गिर गई है। मिट्टी के pH (6.5) और मौसम के अनुसार बिना पानी बर्बाद किए सिंचाई शुरू की जा रही है।",
+        pumpTitle: "वाटर पंप नियंत्रण",
+        alertHeading: "चेतावनी:",
+        statusOkHeading: "स्थिति ठीक है:",
+        activeIrrigationHeading: "सक्रिय सिंचाई:",
+        pendingApprovalHeading: "किसान अनुमोदन लंबित:",
+        alertDry: "मिट्टी की नमी 42% से कम है। सिंचाई की सलाह दी जाती है।",
+        alertHealthy: "मिट्टी की नमी पर्याप्त है। अभी सिंचाई की आवश्यकता नहीं है।",
+        activeIrrigationText: "खेत में पानी की आपूर्ति हो रही है...",
+        pendingApprovalBanner: "AI ने सिंचाई का सुझाव दिया है। पंप चलाने के लिए अनुमति दें।",
+        approveBtn: "स्वीकृत करें और पंप चलाएं",
+        countdownLabel: "शेष समय",
+        dispensedLabel: "दिया गया पानी",
+        remainingWord: "शेष",
+        pumpBtnTurnOn: "वाटर पंप चालू करें (ON)",
+        pumpBtnTurnOff: "पंप चल रहा है (बंद करने के लिए दबाएं)",
+        autoBtn: "ऑटो AI मोड पर वापस जाएं",
+        agentModeLabel: "एजेंट नियंत्रण नीति",
+        modeAutoBtn: "ऑटो AI मोड",
+        modeHumanBtn: "मानव अनुमोदन मोड",
+        standbySchedule: "स्टैंडबाय (पानी की आवश्यकता नहीं)",
+        pendingSchedule: "किसान अनुमोदन लंबित",
+        manualOn: "मैनुअल ON",
+        manualOff: "मैनुअल OFF",
+        litersPerDay: "लीटर / दिन",
+        previewNote: "लाइव प्रीव्यू मोड",
+        liveNoteAuto: "ऑटो AI मोड • अपडेट समय",
+        liveNoteHuman: "मानव अनुमोदन मोड • अपडेट समय",
+        liveNoteManual: "मैनुअल मोड • अपडेट समय",
+        chartTitle: "खेत टेलीमेट्री और सिंचाई इतिहास",
+        chartHint: "नीला क्षेत्र = पंप सक्रिय",
+        logTitle: "एजेंट निर्णय लॉग",
+        logCount: "नवीनतम 8 घटनाएं"
+      },
+      ta: {
+        title: "ஏஜென்டிக் AI பயிர் மற்றும் வள மேலாண்மை",
+        subtitle: "நேரடி IoT வயல் கண்காணிப்பு மற்றும் தானியங்கி நீர்ப்பாசனம்",
+        espConnected: "● ESP32 இணைக்கப்பட்டது",
+        scenarioBarTitle: "⚙ வயல் சூழ்நிலை சோதனை",
+        scenarioBarHint: "நேரடி டெமோ தேர்வுகளைத் திறக்கவும் ▾",
+        scNormalTitle: "இயல்பான நிலை",
+        scNormalDesc: "ஈரப்பதம் 55% • 30°C • மழை 20%",
+        scDroughtTitle: "வறண்ட மண்",
+        scDroughtDesc: "ஈரப்பதம் 28% • 920 lux • மழை 10%",
+        scRainTitle: "மழை வரவு",
+        scRainDesc: "ஈரப்பதம் 35% • RH 85% • மழை 82%",
+        scHeatTitle: "வெப்ப அலை அழுத்தம்",
+        scHeatDesc: "41°C • 1100 lux • ஈரப்பதம் 38%",
+        moistureLabel: "மண் ஈரப்பதம்",
+        tempLabel: "வெப்பநிலை (DHT22)",
+        humidityLabel: "காற்று ஈரப்பதம் (DHT22)",
+        phLabel: "மண் pH அளவு",
+        lightLabel: "ஒளி தீவிரம் (LDR)",
+        tagLowWater: "குறைவு - தண்ணீர் தேவை",
+        tagOptimal: "சிறந்தது",
+        tagGood: "நல்லது",
+        tagBalanced: "சமநிலை",
+        tagWarm: "வெப்பம் அதிகம்",
+        tagLow: "குறைவு",
+        tagAcidic: "அமிலத்தன்மை",
+        tagAlkaline: "காரத்தன்மை",
+        tagLightOptimal: "சிறந்த சூரிய ஒளி",
+        tagLightLow: "குறைந்த ஒளி",
+        tagLightHigh: "அதிக UV",
+        sdgWaterLabel: "சேமிக்கப்பட்ட நீர்",
+        sdgFertLabel: "உர மேம்பாடு",
+        sdgRainLabel: "மழை-தவிர்ப்பு நிகழ்வுகள்",
+        savedWord: "சேமிப்பு",
+        npkReduction: "NPK குறைப்பு",
+        avoidedRuns: "தவிர்த்த இயக்கங்கள்",
+        aiPlanTitle: "ஏஜென்டிக் AI பயிர் மற்றும் வள திட்டம்",
+        cropLabel: "பரிந்துரைக்கப்பட்ட பயிர்",
+        scheduleLabel: "நீர்ப்பாசன அட்டவணை",
+        waterLabel: "தண்ணீர் தேவை",
+        fertilizerLabel: "உரப் பரிந்துரை",
+        defaultCrop: "ராகி (கேழ்வரகு)",
+        defaultSchedule: "15 நிமிடங்கள் (தானியங்கி)",
+        defaultWater: "நாளொன்றுக்கு 450 லிட்டர்",
+        defaultFertilizer: "இயற்கை உரம் + குறைந்த யூரியா",
+        aiReasonHeading: "AI காரணம்:",
+        defaultReason:
+          "வெப்பநிலை 28°C மற்றும் ஒளி 640 lux ஆக இருக்கும்போது மண் ஈரப்பதம் 34% ஆக குறைந்துள்ளது. மண் pH (6.5) அடிப்படையில் நீர் வீணாகாமல் பாசனம் செய்யப்படுகிறது.",
+        pumpTitle: "நீர் பம்ப் கட்டுப்பாடு",
+        alertHeading: "எச்சரிக்கை:",
+        statusOkHeading: "நிலை சரி:",
+        activeIrrigationHeading: "செயலில் நீர்ப்பாசனம்:",
+        pendingApprovalHeading: "விவசாயி ஒப்புதல் நிலுவை:",
+        alertDry: "மண் ஈரப்பதம் 42%-க்கும் குறைவாக உள்ளது. நீர்ப்பாசனம் பரிந்துரைக்கப்படுகிறது.",
+        alertHealthy: "மண் ஈரப்பதம் சீராக உள்ளது. உடனடி நீர்ப்பாசனம் தேவையில்லை.",
+        activeIrrigationText: "வயலுக்கு நீர் வழங்கப்படுகிறது...",
+        pendingApprovalBanner: "AI நீர்ப்பாசனம் பரிந்துரைக்கிறது. தொடங்க ஒப்புதல் அளிக்கவும்.",
+        approveBtn: "ஒப்புதல் அளித்து பம்பை இயக்கவும்",
+        countdownLabel: "மீதமுள்ள நேரம்",
+        dispensedLabel: "வழங்கிய நீர்",
+        remainingWord: "மீதம்",
+        pumpBtnTurnOn: "நீர் பம்பை ON செய்யவும்",
+        pumpBtnTurnOff: "பம்ப் இயங்குகிறது (நிறுத்த அழுத்தவும்)",
+        autoBtn: "தானியங்கி AI முறைக்கு திரும்பவும்",
+        agentModeLabel: "ஏஜென்ட் கட்டுப்பாட்டு முறை",
+        modeAutoBtn: "தானியங்கி AI முறை",
+        modeHumanBtn: "மனித ஒப்புதல் முறை",
+        standbySchedule: "காத்திருப்பு (தண்ணீர் தேவையில்லை)",
+        pendingSchedule: "ஒப்புதல் நிலுவையில்",
+        manualOn: "கைமுறை ON",
+        manualOff: "கைமுறை OFF",
+        litersPerDay: "லிட்டர் / நாள்",
+        previewNote: "நேரடி முன்னோட்ட முறை",
+        liveNoteAuto: "தானியங்கி AI • புதுப்பிப்பு",
+        liveNoteHuman: "மனித ஒப்புதல் • புதுப்பிப்பு",
+        liveNoteManual: "கைமுறை கட்டுப்பாடு • புதுப்பிப்பு",
+        chartTitle: "வயல் தரவு & நீர்ப்பாசன வரலாறு",
+        chartHint: "நீல பகுதி = பம்ப் இயக்கம்",
+        logTitle: "ஏஜென்ட் முடிவு பதிவு",
+        logCount: "சமீபத்திய முடிவுகள்"
+      },
+      te: {
+        title: "ఏజెంటిక్ AI పంట మరియు వనరుల నిర్వహణ",
+        subtitle: "లైవ్ IoT పొలం పర్యవేక్షణ మరియు స్వయంచాలక నీటిపారుదల",
+        espConnected: "● ESP32 కనెక్ట్ అయింది",
+        scenarioBarTitle: "⚙ క్షేత్ర పరిస్థితి సిమ్యులేషన్",
+        scenarioBarHint: "లైవ్ డెమో ప్రీసెట్స్ తెరవండి ▾",
+        scNormalTitle: "సాధారణ అనుకూలం",
+        scNormalDesc: "తేమ 55% • 30°C • వర్షం 20%",
+        scDroughtTitle: "పొడి నేల / కరువు",
+        scDroughtDesc: "తేమ 28% • 920 lux • వర్షం 10%",
+        scRainTitle: "వర్షం రాక",
+        scRainDesc: "తేమ 35% • RH 85% • వర్షం 82%",
+        scHeatTitle: "వడగాల్పు ఒత్తిడి",
+        scHeatDesc: "41°C • 1100 lux • తేమ 38%",
+        moistureLabel: "నేల తేమ",
+        tempLabel: "ఉష్ణోగ్రత (DHT22)",
+        humidityLabel: "గాలి తేమ (DHT22)",
+        phLabel: "నేల pH స్థాయి",
+        lightLabel: "కాంతి తీవ్రత (LDR)",
+        tagLowWater: "తక్కువ - నీరు అవసరం",
+        tagOptimal: "అనుకూలం",
+        tagGood: "బాగుంది",
+        tagBalanced: "సమతుల్యం",
+        tagWarm: "వేడి ఎక్కువ",
+        tagLow: "తక్కువ",
+        tagAcidic: "ఆమ్లత్వం",
+        tagAlkaline: "క్షారత్వం",
+        tagLightOptimal: "అనుకూల ఎండ",
+        tagLightLow: "తక్కువ కాంతి",
+        tagLightHigh: "అధిక UV",
+        sdgWaterLabel: "ఆదా చేసిన నీరు",
+        sdgFertLabel: "ఎరువుల పొదుపు",
+        sdgRainLabel: "వర్షం వలన ఆపినవి",
+        savedWord: "ఆదా",
+        npkReduction: "NPK తగ్గింపు",
+        avoidedRuns: "నివారించిన సైకిల్స్",
+        aiPlanTitle: "ఏజెంటిక్ AI పంట మరియు వనరుల ప్రణాళిక",
+        cropLabel: "సూచించిన పంట",
+        scheduleLabel: "నీటిపారుదల షెడ్యూల్",
+        waterLabel: "నీటి అవసరం",
+        fertilizerLabel: "ఎరువుల సూచన",
+        defaultCrop: "రాగులు (ఫింగర్ మిల్లెట్)",
+        defaultSchedule: "15 నిమిషాలు (స్వయంచాలకం)",
+        defaultWater: "రోజుకు 450 లీటర్లు",
+        defaultFertilizer: "సేంద్రియ ఎరువు + తక్కువ యూరియా",
+        aiReasonHeading: "AI కారణం:",
+        defaultReason:
+          "ఉష్ణోగ్రత 28°C మరియు కాంతి 640 lux వద్ద నేల తేమ 34% కు తగ్గింది. నేల pH (6.5) ఆధారంగా నీరు వృథా కాకుండా పంపు ఆన్ అవుతుంది.",
+        pumpTitle: "నీటి పంపు నియంత్రణ",
+        alertHeading: "హెచ్చరిక:",
+        statusOkHeading: "స్థితి బాగుంది:",
+        activeIrrigationHeading: "సక్రియ నీటిపారుదల:",
+        pendingApprovalHeading: "రైతు అనుమతి పెండింగ్:",
+        alertDry: "నేల తేమ 42% కంటే తక్కువగా ఉంది. నీరు పెట్టడం అవసరం.",
+        alertHealthy: "నేల తేమ సరిపడా ఉంది. వెంటనే నీరు అవసరం లేదు.",
+        activeIrrigationText: "పొలానికి నీరు సరఫరా అవుతోంది...",
+        pendingApprovalBanner: "AI నీరు పెట్టమని సూచించింది. పంపు ఆన్ చేయడానికి అనుమతించండి.",
+        approveBtn: "అనుమతించి పంపు ఆన్ చేయండి",
+        countdownLabel: "మిగిలిన సమయం",
+        dispensedLabel: "సరఫరా అయిన నీరు",
+        remainingWord: "మిగిలింది",
+        pumpBtnTurnOn: "నీటి పంపు ON చేయండి",
+        pumpBtnTurnOff: "పంపు నడుస్తోంది (ఆపడానికి నొక్కండి)",
+        autoBtn: "ఆటో AI మోడ్‌కు తిరిగి వెళ్ళండి",
+        agentModeLabel: "ఏజెంట్ నియంత్రణ విధానం",
+        modeAutoBtn: "ఆటో AI మోడ్",
+        modeHumanBtn: "రైతు అనుమతి మోడ్",
+        standbySchedule: "స్టాండ్‌బై (నీరు అవసరం లేదు)",
+        pendingSchedule: "రైతు అనుమతి పెండింగ్",
+        manualOn: "మాన్యువల్ ON",
+        manualOff: "మాన్యువల్ OFF",
+        litersPerDay: "లీటర్లు / రోజు",
+        previewNote: "లైవ్ ప్రివ్యూ మోడ్",
+        liveNoteAuto: "ఆటో AI మోడ్ • అప్‌డేట్",
+        liveNoteHuman: "రైతు అనుమతి మోడ్ • అప్‌డేట్",
+        liveNoteManual: "మాన్యువల్ నియంత్రణ • అప్‌డేట్",
+        chartTitle: "పొలం డేటా & నీటిపారుదల చరిత్ర",
+        chartHint: "నీలం రంగు = పంపు ఆన్",
+        logTitle: "ఏజెంట్ నిర్ణయ లాగ్",
+        logCount: "ఇటీవలి నిర్ణయాలు"
+      },
+      ml: {
+        title: "ഏജന്റിക് AI വിള-വിഭവ നിയന്ത്രണം",
+        subtitle: "തത്സമയ IoT കൃഷിയിട നിരീക്ഷണവും ഓട്ടോമാറ്റിക് ജലസേചനവും",
+        espConnected: "● ESP32 കണക്റ്റ് ചെയ്തു",
+        scenarioBarTitle: "⚙ ഫീൽഡ് സാഹചര്യ സിമുലേഷൻ",
+        scenarioBarHint: "ലൈവ് ഡെമോ ഓപ്ഷനുകൾ തുറക്കുക ▾",
+        scNormalTitle: "സാധാരണ മികച്ചത്",
+        scNormalDesc: "ഈർപ്പം 55% • 30°C • മഴ 20%",
+        scDroughtTitle: "വരണ്ട മണ്ണ്",
+        scDroughtDesc: "ഈർപ്പം 28% • 920 lux • മഴ 10%",
+        scRainTitle: "മഴ മുന്നറിയിപ്പ്",
+        scRainDesc: "ഈർപ്പം 35% • RH 85% • മഴ 82%",
+        scHeatTitle: "ഉഷ്ണതരംഗ സമ്മർദ്ദം",
+        scHeatDesc: "41°C • 1100 lux • ഈർപ്പം 38%",
+        moistureLabel: "മണ്ണിലെ ഈർപ്പം",
+        tempLabel: "താപനില (DHT22)",
+        humidityLabel: "വായു ഈർപ്പം (DHT22)",
+        phLabel: "മണ്ണിന്റെ pH നില",
+        lightLabel: "പ്രകാശ തീവ്രത (LDR)",
+        tagLowWater: "കുറവ് - വെള്ളം ആവശ്യമാണ്",
+        tagOptimal: "മികച്ചത്",
+        tagGood: "നല്ലത്",
+        tagBalanced: "സന്തുലിതം",
+        tagWarm: "ചൂട് കൂടുതൽ",
+        tagLow: "കുറവ്",
+        tagAcidic: "അമ്ലത്വം",
+        tagAlkaline: "ക്ഷാരത്വം",
+        tagLightOptimal: "മികച്ച സൂര്യപ്രകാശം",
+        tagLightLow: "കുറഞ്ഞ വെളിച്ചം",
+        tagLightHigh: "ഉയർന്ന UV",
+        sdgWaterLabel: "ലാഭിച്ച ജലം",
+        sdgFertLabel: "വള ലാഭം",
+        sdgRainLabel: "മഴ-തടഞ്ഞ ചക്രങ്ങൾ",
+        savedWord: "ലാഭിച്ചു",
+        npkReduction: "NPK കുറവ്",
+        avoidedRuns: "ഒഴിവാക്കിയവ",
+        aiPlanTitle: "ഏജന്റിക് AI വിള & വിഭവ പദ്ധതി",
+        cropLabel: "നിർദ്ദേശിച്ച വിള",
+        scheduleLabel: "ജലസേചന സമയം",
+        waterLabel: "വെള്ളത്തിന്റെ ആവശ്യം",
+        fertilizerLabel: "വളപ്രയോഗ നിർദ്ദേശം",
+        defaultCrop: "റാഗി (മുത്താറി)",
+        defaultSchedule: "15 മിനിറ്റ് (ഓട്ടോമാറ്റിക്)",
+        defaultWater: "പ്രതിദിനം 450 ലിറ്റർ",
+        defaultFertilizer: "ജൈവവളം + കുറഞ്ഞ യൂറിയ",
+        aiReasonHeading: "AI വിശദീകരണം:",
+        defaultReason:
+          "താപനില 28°C ഉം പ്രകാശം 640 lux ഉം ആയിരിക്കുമ്പോൾ മണ്ണിലെ ഈർപ്പം 34% ആയി കുറഞ്ഞു. pH (6.5) അനുസരിച്ച് വെള്ളം പാഴാക്കാതെ പമ്പ് പ്രവർത്തിപ്പിക്കുന്നു.",
+        pumpTitle: "വാട്ടർ പമ്പ് നിയന്ത്രണം",
+        alertHeading: "മുന്നറിയിപ്പ്:",
+        statusOkHeading: "നില ശരിയാണ്:",
+        activeIrrigationHeading: "സജീവ ജലസേചനം:",
+        pendingApprovalHeading: "കർഷക അനുമതി കാത്തിരിക്കുന്നു:",
+        alertDry: "മണ്ണിലെ ഈർപ്പം 42% ൽ താഴെയാണ്. ഉടൻ നനയ്ക്കാൻ ശുപാർശ ചെയ്യുന്നു.",
+        alertHealthy: "മണ്ണിലെ ഈർപ്പം ആവശ്യത്തിന് ഉണ്ട്. ഉടനടി നനയ്ക്കേണ്ടതില്ല.",
+        activeIrrigationText: "കൃഷിയിടത്തിലേക്ക് വെള്ളം നൽകുന്നു...",
+        pendingApprovalBanner: "AI ജലസേചനം നിർദ്ദേശിക്കുന്നു. ആരംഭിക്കാൻ അനുമതി നൽകുക.",
+        approveBtn: "അനുമതി നൽകി പമ്പ് ഓൺ ചെയ്യുക",
+        countdownLabel: "ബാക്കി സമയം",
+        dispensedLabel: "നൽകിയ വെള്ളം",
+        remainingWord: "ബാക്കി",
+        pumpBtnTurnOn: "വാട്ടർ പമ്പ് ON ചെയ്യുക",
+        pumpBtnTurnOff: "പമ്പ് പ്രവർത്തിക്കുന്നു (നിർത്താൻ അമർത്തുക)",
+        autoBtn: "ഓട്ടോ AI മോഡിലേക്ക് മടങ്ങുക",
+        agentModeLabel: "ഏജന്റ് നിയന്ത്രണ രീതി",
+        modeAutoBtn: "ഓട്ടോ AI മോഡ്",
+        modeHumanBtn: "കർഷക അനുമതി മോഡ്",
+        standbySchedule: "സ്റ്റാൻഡ്‌ബൈ (വെള്ളം ആവശ്യമില്ല)",
+        pendingSchedule: "അനുമതി കാത്തിരിക്കുന്നു",
+        manualOn: "മാനുവൽ ON",
+        manualOff: "മാനുവൽ OFF",
+        litersPerDay: "ലിറ്റർ / ദിവസം",
+        previewNote: "ലൈവ് പ്രിവ്യൂ മോഡ്",
+        liveNoteAuto: "ഓട്ടോ AI മോഡ് • പുതുക്കിയത്",
+        liveNoteHuman: "കർഷക അനുമതി • പുതുക്കിയത്",
+        liveNoteManual: "മാനുവൽ നിയന്ത്രണം • പുതുക്കിയത്",
+        chartTitle: "ഫീൽഡ് ടെലിമെട്രി & ജലസേചന ചരിത്രം",
+        chartHint: "നീല ഭാഗം = പമ്പ് ഓൺ",
+        logTitle: "ഏജന്റ് തീരുമാന ലോഗ്",
+        logCount: "സമീപകാല വിവരങ്ങൾ"
+      }
+    };
+
+    /* Dashboard State */
+    let currentLang = "en";
+    let isPumpOn = false;
+    let isManualMode = false;
+    let agentMode = "auto"; // "auto" | "human_approval"
+    let pendingApproval = false;
+    let pendingDurationSec = 0;
+    let pendingReason = "";
+    let remainingSec = 0;
+    let activeDurationSec = 0;
+    let dispensedLiters = 0.0;
+    let hasLiveBackend = false;
+    let activeScenario = "";
+    let telemetryChart = null;
+    let completingCycle = false;
+
+    let liveState = {
+      moisture: 34,
+      temp: 28,
+      humidity: 62,
+      ph: 6.5,
+      lightLux: 640,
+      deviceId: "ESP32_MANDYA_01",
+      crop: "",
+      durationSec: 0,
+      waterLiters: 0,
+      npk: "",
+      reason: "",
+      updatedAt: ""
+    };
+
+    let sdgMetrics = {
+      water_saved_percent: 34,
+      water_saved_liters: 4640,
+      fertilizer_reduction_percent: 22,
+      rain_delay_events: 3
+    };
+
+    let historyData = [
+      { soil_moisture: 54, temperature: 27.2, pump_command: false, created_at: new Date(Date.now() - 3600e3 * 5).toISOString() },
+      { soil_moisture: 48, temperature: 28.4, pump_command: false, created_at: new Date(Date.now() - 3600e3 * 4).toISOString() },
+      { soil_moisture: 39, temperature: 29.8, pump_command: true, created_at: new Date(Date.now() - 3600e3 * 3).toISOString() },
+      { soil_moisture: 52, temperature: 29.1, pump_command: true, created_at: new Date(Date.now() - 3600e3 * 2).toISOString() },
+      { soil_moisture: 44, temperature: 28.5, pump_command: false, created_at: new Date(Date.now() - 3600e3).toISOString() },
+      { soil_moisture: 34, temperature: 28.0, pump_command: false, created_at: new Date().toISOString() }
+    ];
+
+    let decisionLogs = [
+      {
+        event_type: "pump_triggered",
+        soil_moisture: 38,
+        duration_sec: 410,
+        water_liters: 0,
+        rain_prob: 20,
+        created_at: new Date(Date.now() - 600e3).toISOString()
+      },
+      {
+        event_type: "cycle_completed",
+        soil_moisture: 54,
+        duration_sec: 23,
+        water_liters: 34.5,
+        rain_prob: 20,
+        created_at: new Date(Date.now() - 1800e3).toISOString()
+      },
+      {
+        event_type: "rain_delay",
+        soil_moisture: 36,
+        duration_sec: 0,
+        water_liters: 0,
+        rain_prob: 82,
+        created_at: new Date(Date.now() - 3600e3 * 2).toISOString()
+      }
+    ];
+
+    const TURBINE_SVG =
+      '<svg class="turbine-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="2.2"></circle>' +
+      '<path d="M12 9.8V3.5c2 0 3.5 1.3 3.5 3 0 1.4-1.2 2.4-2.5 2.8"></path>' +
+      '<path d="M14.2 12h6.3c0 2-1.3 3.5-3 3.5-1.4 0-2.4-1.2-2.8-2.5"></path>' +
+      '<path d="M12 14.2v6.3c-2 0-3.5-1.3-3.5-3 0-1.4 1.2-2.4 2.5-2.8"></path>' +
+      '<path d="M9.8 12H3.5c0-2 1.3-3.5 3-3.5 1.4 0 2.4 1.2 2.8 2.5"></path>' +
+      "</svg>";
+
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return mm + ":" + ss;
+    }
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function toggleScenarioDrawer() {
+      const panel = document.getElementById("scenarioPanel");
+      panel.classList.toggle("open");
+    }
+
+    function updateCountdownDisplay() {
+      const t = translations[currentLang];
+      const box = document.getElementById("countdownBox");
+      if (isPumpOn && remainingSec > 0) {
+        box.classList.add("visible");
+        document.getElementById("countdownLabel").textContent = t.countdownLabel;
+        document.getElementById("dispensedLabel").textContent = t.dispensedLabel;
+        document.getElementById("countdownTimer").textContent =
+          formatMMSS(remainingSec) + " " + t.remainingWord;
+        document.getElementById("dispensedVal").textContent = dispensedLiters.toFixed(1) + " L";
+      } else {
+        box.classList.remove("visible");
+      }
+    }
+
+    function updatePumpButton() {
+      const t = translations[currentLang];
+      const btn = document.getElementById("pumpBtn");
+      const pumpCard = document.getElementById("pumpCard");
+      const moistureCard = document.getElementById("moistureCard");
+      const approvalBox = document.getElementById("approvalBox");
+
+      if (isPumpOn) {
+        btn.innerHTML = TURBINE_SVG + "<span>" + t.pumpBtnTurnOff + "</span>";
+        btn.classList.add("pump-active");
+        pumpCard.classList.add("pump-card-active");
+        moistureCard.classList.add("is-irrigating");
+      } else {
+        btn.textContent = t.pumpBtnTurnOn;
+        btn.classList.remove("pump-active");
+        pumpCard.classList.remove("pump-card-active");
+        moistureCard.classList.remove("is-irrigating");
+      }
+
+      if (!isPumpOn && agentMode === "human_approval" && pendingApproval) {
+        approvalBox.classList.add("visible");
+        document.getElementById("pendingHeading").textContent = t.pendingApprovalHeading;
+        document.getElementById("pendingReasonText").textContent =
+          pendingReason || t.pendingApprovalBanner;
+        document.getElementById("approveBtn").textContent =
+          t.approveBtn + (pendingDurationSec ? " (" + pendingDurationSec + "s)" : "");
+      } else {
+        approvalBox.classList.remove("visible");
+      }
+
+      document.getElementById("autoBtn").style.display = isManualMode ? "block" : "none";
+      document.getElementById("autoBtn").textContent = t.autoBtn;
+
+      document.getElementById("modeAutoBtn").classList.toggle("active", agentMode === "auto");
+      document.getElementById("modeHumanBtn").classList.toggle("active", agentMode === "human_approval");
+      document.getElementById("modeAutoBtn").textContent = t.modeAutoBtn;
+      document.getElementById("modeHumanBtn").textContent = t.modeHumanBtn;
+      document.getElementById("agentModeLabel").textContent = t.agentModeLabel;
+
+      updateCountdownDisplay();
+    }
+
+    function renderChart() {
+      const canvas = document.getElementById("telemetryChart");
+      if (!canvas || typeof Chart === "undefined") return;
+
+      const labels = historyData.map((d) =>
+        new Date(d.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      );
+      const moistureSeries = historyData.map((d) => Number(d.soil_moisture));
+      const tempSeries = historyData.map((d) => Number(d.temperature));
+      const pumpFlags = historyData.map((d) => Boolean(d.pump_command));
+
+      const pointRadii = pumpFlags.map((on) => (on ? 5.5 : 2));
+      const pointColors = pumpFlags.map((on) => (on ? "#0284c7" : "#16a34a"));
+
+      /* Custom Chart.js plugin to shade vertical blue bands where AI activated the water pump */
+      const pumpZonePlugin = {
+        id: "pumpZonePlugin",
+        beforeDatasetsDraw(chart) {
+          const { ctx, chartArea, scales } = chart;
+          if (!chartArea || !scales.x) return;
+          const xScale = scales.x;
+          ctx.save();
+          pumpFlags.forEach((on, idx) => {
+            if (!on) return;
+            const xCenter = xScale.getPixelForValue(idx);
+            const step = labels.length > 1 ? (chartArea.right - chartArea.left) / (labels.length - 1) : 28;
+            const halfW = Math.max(8, step * 0.48);
+            ctx.fillStyle = "rgba(14, 165, 233, 0.13)";
+            ctx.fillRect(
+              Math.max(chartArea.left, xCenter - halfW),
+              chartArea.top,
+              Math.min(chartArea.right, xCenter + halfW) - Math.max(chartArea.left, xCenter - halfW),
+              chartArea.bottom - chartArea.top
+            );
+          });
+          ctx.restore();
+        }
+      };
+
+      if (!telemetryChart) {
+        telemetryChart = new Chart(canvas.getContext("2d"), {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "Soil Moisture (%)",
+                data: moistureSeries,
+                borderColor: "#16a34a",
+                backgroundColor: "rgba(22, 163, 74, 0.12)",
+                fill: true,
+                tension: 0.32,
+                borderWidth: 2.5,
+                pointRadius: pointRadii,
+                pointBackgroundColor: pointColors,
+                yAxisID: "yMoist"
+              },
+              {
+                label: "Temperature (°C)",
+                data: tempSeries,
+                borderColor: "#ea580c",
+                backgroundColor: "rgba(234, 88, 12, 0.08)",
+                fill: false,
+                tension: 0.32,
+                borderWidth: 2,
+                pointRadius: 2.2,
+                yAxisID: "yTemp"
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: { mode: "index", intersect: false },
+            scales: {
+              yMoist: {
+                type: "linear",
+                position: "left",
+                min: 0,
+                max: 100,
+                title: { display: true, text: "%" }
+              },
+              yTemp: {
+                type: "linear",
+                position: "right",
+                min: 10,
+                max: 50,
+                grid: { drawOnChartArea: false },
+                title: { display: true, text: "°C" }
+              }
+            }
+          },
+          plugins: [pumpZonePlugin]
+        });
+      } else {
+        telemetryChart.data.labels = labels;
+        telemetryChart.data.datasets[0].data = moistureSeries;
+        telemetryChart.data.datasets[0].pointRadius = pointRadii;
+        telemetryChart.data.datasets[0].pointBackgroundColor = pointColors;
+        telemetryChart.data.datasets[1].data = tempSeries;
+        telemetryChart.update("none");
+      }
+    }
+
+    function formatDecisionLogEntry(ev, lang) {
+      const m = ev.soil_moisture != null ? Math.round(Number(ev.soil_moisture)) : 38;
+      const dur = Number(ev.duration_sec || 0);
+      const liters = Number(ev.water_liters || 0).toFixed(1);
+      const rain = ev.rain_prob != null ? Math.round(Number(ev.rain_prob)) : 82;
+
+      const labelsByLang = {
+        en: {
+          pump_triggered: { dot: "pump", text: "<strong>Pump ON</strong> — Moisture " + m + "% (Low), " + dur + "s" },
+          human_approved: { dot: "pump", text: "<strong>Approved</strong> — Pump ON for " + dur + "s" },
+          cycle_completed: { dot: "good", text: "<strong>Cycle Completed</strong> — " + liters + " L dispensed" },
+          rain_delay: { dot: "warn", text: "<strong>Rain Delay</strong> — " + rain + "% rain, irrigation skipped" },
+          pending_approval: { dot: "warn", text: "<strong>Pending Approval</strong> — Moisture " + m + "% (Low)" },
+          optimal_hold: { dot: "good", text: "<strong>Optimal Standby</strong> — Moisture " + m + "% normal" },
+          manual_override: { dot: dur > 0 ? "pump" : "good", text: "<strong>Manual</strong> — Pump " + (dur > 0 ? "ON (" + dur + "s)" : "OFF") }
+        },
+        kn: {
+          pump_triggered: { dot: "pump", text: "<strong>ಪಂಪ್ ON</strong> — ತೇವಾಂಶ " + m + "% (ಕಡಿಮೆ), " + dur + "s" },
+          human_approved: { dot: "pump", text: "<strong>ಅನುಮೋದಿತ</strong> — ಪಂಪ್ ON (" + dur + "s)" },
+          cycle_completed: { dot: "good", text: "<strong>ನೀರಾವರಿ ಪೂರ್ಣ</strong> — " + liters + " L ನೀರು ಹರಿಸಲಾಗಿದೆ" },
+          rain_delay: { dot: "warn", text: "<strong>ಮಳೆ ವಿಳಂಬ</strong> — ಮಳೆ " + rain + "% ನಿರೀಕ್ಷೆ, ನೀರಾವರಿ ತಡೆ" },
+          pending_approval: { dot: "warn", text: "<strong>ಅನುಮತಿ ಬಾಕಿ</strong> — ತೇವಾಂಶ " + m + "% (ಕಡಿಮೆ)" },
+          optimal_hold: { dot: "good", text: "<strong>ಸಾಮಾನ್ಯ ಸ್ಥಿತಿ</strong> — ತೇವಾಂಶ " + m + "% ಉತ್ತಮ" },
+          manual_override: { dot: dur > 0 ? "pump" : "good", text: "<strong>ಹಸ್ತಚಾಲಿತ</strong> — ಪಂಪ್ " + (dur > 0 ? "ON (" + dur + "s)" : "OFF") }
+        },
+        hi: {
+          pump_triggered: { dot: "pump", text: "<strong>पंप ON</strong> — नमी " + m + "% (कम), " + dur + "s" },
+          human_approved: { dot: "pump", text: "<strong>अनुमोदित</strong> — पंप ON (" + dur + "s)" },
+          cycle_completed: { dot: "good", text: "<strong>सिंचाई पूर्ण</strong> — " + liters + " L पानी दिया गया" },
+          rain_delay: { dot: "warn", text: "<strong>बारिश रोक</strong> — " + rain + "% बारिश, सिंचाई टाली गई" },
+          pending_approval: { dot: "warn", text: "<strong>अनुमति लंबित</strong> — नमी " + m + "% (कम)" },
+          optimal_hold: { dot: "good", text: "<strong>सामान्य स्थिति</strong> — नमी " + m + "% उत्तम" },
+          manual_override: { dot: dur > 0 ? "pump" : "good", text: "<strong>मैनुअल</strong> — पंप " + (dur > 0 ? "ON (" + dur + "s)" : "OFF") }
+        },
+        ta: {
+          pump_triggered: { dot: "pump", text: "<strong>பம்ப் ON</strong> — ஈரப்பதம் " + m + "% (குறைவு), " + dur + "s" },
+          human_approved: { dot: "pump", text: "<strong>ஒப்புதல்</strong> — பம்ப் ON (" + dur + "s)" },
+          cycle_completed: { dot: "good", text: "<strong>பாசனம் முடிந்தது</strong> — " + liters + " L நீர் பாய்ச்சப்பட்டது" },
+          rain_delay: { dot: "warn", text: "<strong>மழை தாமதம்</strong> — " + rain + "% மழை, பாசனம் நிறுத்தம்" },
+          pending_approval: { dot: "warn", text: "<strong>ஒப்புதல் நிலுவை</strong> — ஈரப்பதம் " + m + "%" },
+          optimal_hold: { dot: "good", text: "<strong>சீரான நிலை</strong> — ஈரப்பதம் " + m + "% சிறந்தது" },
+          manual_override: { dot: dur > 0 ? "pump" : "good", text: "<strong>கைமுறை</strong> — பம்ப் " + (dur > 0 ? "ON (" + dur + "s)" : "OFF") }
+        },
+        te: {
+          pump_triggered: { dot: "pump", text: "<strong>పంపు ON</strong> — తేమ " + m + "% (తక్కువ), " + dur + "s" },
+          human_approved: { dot: "pump", text: "<strong>అనుమతించబడింది</strong> — పంపు ON (" + dur + "s)" },
+          cycle_completed: { dot: "good", text: "<strong>పూర్తయింది</strong> — " + liters + " L నీరు సరఫరా" },
+          rain_delay: { dot: "warn", text: "<strong>వర్షం విరామం</strong> — " + rain + "% వర్షం, నీరు ఆపబడింది" },
+          pending_approval: { dot: "warn", text: "<strong>అనుమతి పెండింగ్</strong> — తేమ " + m + "%" },
+          optimal_hold: { dot: "good", text: "<strong>సాధారణ స్థితి</strong> — తేమ " + m + "% బాగుంది" },
+          manual_override: { dot: dur > 0 ? "pump" : "good", text: "<strong>మాన్యువల్</strong> — పంపు " + (dur > 0 ? "ON (" + dur + "s)" : "OFF") }
+        },
+        ml: {
+          pump_triggered: { dot: "pump", text: "<strong>പമ്പ് ON</strong> — ഈർപ്പം " + m + "% (കുറവ്), " + dur + "s" },
+          human_approved: { dot: "pump", text: "<strong>അനുമതി</strong> — പമ്പ് ON (" + dur + "s)" },
+          cycle_completed: { dot: "good", text: "<strong>പൂർത്തിയായി</strong> — " + liters + " L വെള്ളം നൽകി" },
+          rain_delay: { dot: "warn", text: "<strong>മഴ ഇടവേള</strong> — " + rain + "% മഴ, നന ഒഴിവാക്കി" },
+          pending_approval: { dot: "warn", text: "<strong>അനുമതി കാത്തിരിക്കുന്നു</strong> — ഈർപ്പം " + m + "%" },
+          optimal_hold: { dot: "good", text: "<strong>സാധാരണ നില</strong> — ഈർപ്പം " + m + "% മികച്ചത്" },
+          manual_override: { dot: dur > 0 ? "pump" : "good", text: "<strong>മാനുവൽ</strong> — പമ്പ് " + (dur > 0 ? "ON (" + dur + "s)" : "OFF") }
+        }
+      };
+
+      const pack = labelsByLang[lang] || labelsByLang.en;
+      if (pack[ev.event_type]) {
+        return pack[ev.event_type];
+      }
+      return {
+        dot: "good",
+        text: "<strong>" + escapeHtml(ev.title || "Event") + "</strong> — " + escapeHtml(ev.reason || "")
+      };
+    }
+
+    function renderDecisionLog() {
+      const container = document.getElementById("decisionLogList");
+      if (!Array.isArray(decisionLogs) || decisionLogs.length === 0) {
+        container.innerHTML =
+          '<div class="log-item"><div class="log-main"><span class="log-dot good"></span><span class="log-text">Waiting for state transitions...</span></div></div>';
+        return;
+      }
+
+      container.innerHTML = decisionLogs
+        .slice(0, 8)
+        .map((ev) => {
+          const item = formatDecisionLogEntry(ev, currentLang);
+          const locale = currentLang === "kn" ? "kn-IN" : currentLang === "hi" ? "hi-IN" : [];
+          const timeStr = new Date(ev.created_at).toLocaleTimeString(locale, {
+            hour: "numeric",
+            minute: "2-digit"
+          });
+          return (
+            '<div class="log-item">' +
+            '<div class="log-main">' +
+            '<span class="log-dot ' + item.dot + '"></span>' +
+            '<span class="log-text">' + item.text + "</span>" +
+            "</div>" +
+            '<span class="log-time">' + escapeHtml(timeStr) + "</span>" +
+            "</div>"
+          );
+        })
+        .join("");
+    }
+
+    function renderAllText() {
+      const t = translations[currentLang];
+
+      document.documentElement.lang = currentLang;
+      document.getElementById("titleText").textContent = t.title;
+      document.getElementById("subtitleText").textContent = t.subtitle;
+      document.getElementById("scenarioBarTitle").textContent = t.scenarioBarTitle;
+      document.getElementById("scenarioBarHint").textContent = t.scenarioBarHint;
+      document.getElementById("scNormalTitle").textContent = t.scNormalTitle;
+      document.getElementById("scNormalDesc").textContent = t.scNormalDesc;
+      document.getElementById("scDroughtTitle").textContent = t.scDroughtTitle;
+      document.getElementById("scDroughtDesc").textContent = t.scDroughtDesc;
+      document.getElementById("scRainTitle").textContent = t.scRainTitle;
+      document.getElementById("scRainDesc").textContent = t.scRainDesc;
+      document.getElementById("scHeatTitle").textContent = t.scHeatTitle;
+      document.getElementById("scHeatDesc").textContent = t.scHeatDesc;
+
+      document.getElementById("moistureLabel").textContent = t.moistureLabel;
+      document.getElementById("tempLabel").textContent = t.tempLabel;
+      document.getElementById("humidityLabel").textContent = t.humidityLabel;
+      document.getElementById("phLabel").textContent = t.phLabel;
+      document.getElementById("lightLabel").textContent = t.lightLabel;
+
+      document.getElementById("sdgWaterLabel").textContent = t.sdgWaterLabel;
+      document.getElementById("sdgFertLabel").textContent = t.sdgFertLabel;
+      document.getElementById("sdgRainLabel").textContent = t.sdgRainLabel;
+      document.getElementById("sdgWaterVal").textContent =
+        sdgMetrics.water_saved_percent + "% / " + Number(sdgMetrics.water_saved_liters).toLocaleString() + " L " + t.savedWord;
+      document.getElementById("sdgFertVal").textContent =
+        sdgMetrics.fertilizer_reduction_percent + "% " + t.npkReduction;
+      document.getElementById("sdgRainVal").textContent =
+        sdgMetrics.rain_delay_events + " " + t.avoidedRuns;
+
+      document.getElementById("aiPlanTitle").textContent = t.aiPlanTitle;
+      document.getElementById("cropLabel").textContent = t.cropLabel;
+      document.getElementById("scheduleLabel").textContent = t.scheduleLabel;
+      document.getElementById("waterLabel").textContent = t.waterLabel;
+      document.getElementById("fertilizerLabel").textContent = t.fertilizerLabel;
+      document.getElementById("aiReasonHeading").textContent = t.aiReasonHeading;
+      document.getElementById("pumpTitle").textContent = t.pumpTitle;
+      document.getElementById("chartTitle").textContent = t.chartTitle;
+      document.getElementById("chartHint").textContent = t.chartHint;
+      document.getElementById("logTitle").textContent = t.logTitle;
+      document.getElementById("logCount").textContent = t.logCount;
+
+      /* Render 5 Sensor Values & Status Tags */
+      document.getElementById("moistureVal").textContent =
+        hasLiveBackend ? liveState.moisture.toFixed(1) + "%" : "34%";
+      document.getElementById("tempVal").textContent =
+        hasLiveBackend ? liveState.temp.toFixed(1) + "°C" : "28°C";
+      document.getElementById("humidityVal").textContent =
+        hasLiveBackend ? liveState.humidity.toFixed(0) + "%" : "62%";
+      document.getElementById("phVal").textContent =
+        hasLiveBackend ? liveState.ph.toFixed(2) : "6.5";
+      document.getElementById("lightVal").innerHTML =
+        Math.round(liveState.lightLux) + '<span class="sensor-unit">lux</span>';
+
+      const mTag = document.getElementById("moistureTag");
+      if (liveState.moisture < 42) {
+        mTag.textContent = t.tagLowWater;
+        mTag.className = "tag tag-low";
+      } else {
+        mTag.textContent = t.tagOptimal;
+        mTag.className = "tag tag-good";
+      }
+
+      const tTag = document.getElementById("tempTag");
+      if (liveState.temp >= 34) {
+        tTag.textContent = t.tagWarm;
+        tTag.className = "tag tag-low";
+      } else {
+        tTag.textContent = t.tagOptimal;
+        tTag.className = "tag tag-good";
+      }
+
+      const hTag = document.getElementById("humidityTag");
+      hTag.textContent = liveState.humidity < 35 ? t.tagLow : t.tagGood;
+      hTag.className = liveState.humidity < 35 ? "tag tag-low" : "tag tag-good";
+
+      const pTag = document.getElementById("phTag");
+      if (liveState.ph < 5.8) {
+        pTag.textContent = t.tagAcidic;
+        pTag.className = "tag tag-low";
+      } else if (liveState.ph > 7.5) {
+        pTag.textContent = t.tagAlkaline;
+        pTag.className = "tag tag-low";
+      } else {
+        pTag.textContent = t.tagBalanced;
+        pTag.className = "tag tag-good";
+      }
+
+      const lTag = document.getElementById("lightTag");
+      if (liveState.lightLux < 300) {
+        lTag.textContent = t.tagLightLow;
+        lTag.className = "tag tag-low";
+      } else if (liveState.lightLux > 900) {
+        lTag.textContent = t.tagLightHigh;
+        lTag.className = "tag tag-low";
+      } else {
+        lTag.textContent = t.tagLightOptimal;
+        lTag.className = "tag tag-good";
+      }
+
+      /* Render Alert Box */
+      const alertBox = document.getElementById("alertBox");
+      const alertHeading = document.getElementById("alertHeading");
+      const alertText = document.getElementById("alertText");
+      if (isPumpOn) {
+        alertBox.className = "alert-box active-irrigation";
+        alertHeading.textContent = t.activeIrrigationHeading;
+        alertText.textContent = " " + t.activeIrrigationText;
+      } else if (!isPumpOn && agentMode === "human_approval" && pendingApproval) {
+        alertBox.className = "alert-box";
+        alertHeading.textContent = t.pendingApprovalHeading;
+        alertText.textContent = " " + t.pendingApprovalBanner;
+      } else if (liveState.moisture < 42) {
+        alertBox.className = "alert-box";
+        alertHeading.textContent = t.alertHeading;
+        alertText.textContent = " " + t.alertDry;
+      } else {
+        alertBox.className = "alert-box ok";
+        alertHeading.textContent = t.statusOkHeading;
+        alertText.textContent = " " + t.alertHealthy;
+      }
+
+      /* Render AI Recommendation Rows */
+      if (hasLiveBackend) {
+        document.getElementById("espStatusBadge").textContent =
+          t.espConnected + " (" + liveState.deviceId + ")";
+        document.getElementById("cropVal").textContent = liveState.crop || t.defaultCrop;
+        document.getElementById("scheduleVal").textContent = isManualMode
+          ? (isPumpOn ? t.manualOn + " (" + remainingSec + "s)" : t.manualOff)
+          : pendingApproval
+            ? t.pendingSchedule + " (" + pendingDurationSec + "s)"
+            : (isPumpOn && remainingSec > 0 ? remainingSec + "s" : t.standbySchedule);
+        document.getElementById("waterVal").textContent = liveState.waterLiters
+          ? liveState.waterLiters.toLocaleString() + " " + t.litersPerDay
+          : t.defaultWater;
+        document.getElementById("fertilizerVal").textContent = liveState.npk || t.defaultFertilizer;
+        document.getElementById("aiReasonText").textContent = " " + (liveState.reason || t.defaultReason);
+        const modePrefix = isManualMode
+          ? t.liveNoteManual
+          : agentMode === "human_approval"
+            ? t.liveNoteHuman
+            : t.liveNoteAuto;
+        document.getElementById("syncNote").textContent = modePrefix + ": " + liveState.updatedAt;
+      } else {
+        document.getElementById("espStatusBadge").textContent = t.espConnected;
+        document.getElementById("cropVal").textContent = t.defaultCrop;
+        document.getElementById("scheduleVal").textContent = t.defaultSchedule;
+        document.getElementById("waterVal").textContent = t.defaultWater;
+        document.getElementById("fertilizerVal").textContent = t.defaultFertilizer;
+        document.getElementById("aiReasonText").textContent = " " + t.defaultReason;
+        document.getElementById("syncNote").textContent = t.previewNote;
+      }
+
+      updatePumpButton();
+      renderChart();
+      renderDecisionLog();
+    }
+
+    async function togglePump() {
+      isPumpOn = !isPumpOn;
+      isManualMode = true;
+      if (isPumpOn) {
+        activeDurationSec = 300;
+        remainingSec = 300;
+        dispensedLiters = 0.0;
+        pendingApproval = false;
+      } else {
+        remainingSec = 0;
+        activeDurationSec = 0;
+      }
+      renderAllText();
+
+      try {
+        await fetch(API_BASE + "/api/pump-override", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "manual",
+            pump_on: isPumpOn,
+            duration_sec: isPumpOn ? 300 : 0
+          })
+        });
+        await fetchLiveData();
+      } catch (err) {
+        // Offline standalone toggle
+      }
+    }
+
+    async function setAgentMode(nextMode) {
+      agentMode = nextMode;
+      isManualMode = false;
+      if (nextMode === "auto") {
+        pendingApproval = false;
+      }
+      renderAllText();
+
+      try {
+        await fetch(API_BASE + "/api/pump-override", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "set_agent_mode",
+            agent_mode: nextMode
+          })
+        });
+        await fetchLiveData();
+      } catch (err) {
+        // Offline mode switch
+      }
+    }
+
+    async function approveIrrigation() {
+      const dur = pendingDurationSec || 310;
+      isPumpOn = true;
+      pendingApproval = false;
+      activeDurationSec = dur;
+      remainingSec = dur;
+      dispensedLiters = 0.0;
+      renderAllText();
+
+      try {
+        await fetch(API_BASE + "/api/pump-override", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "approve",
+            mode: "human_approval",
+            pump_on: true,
+            duration_sec: dur
+          })
+        });
+        await fetchLiveData();
+      } catch (err) {
+        // Offline approval
+      }
+    }
+
+    async function resetToAuto() {
+      isManualMode = false;
+      agentMode = "auto";
+      isPumpOn = false;
+      remainingSec = 0;
+      renderAllText();
+
+      try {
+        await fetch(API_BASE + "/api/pump-override", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "auto",
+            pump_on: false,
+            duration_sec: 300
+          })
+        });
+        await fetchLiveData();
+      } catch (err) {
+        // Offline reset
+      }
+    }
+
+    async function triggerScenario(preset) {
+      activeScenario = preset;
+      document.querySelectorAll(".scenario-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.scenario === preset);
+      });
+
+      try {
+        const res = await fetch(API_BASE + "/api/simulate-scenario", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            scenario: preset,
+            device_id: liveState.deviceId || "ESP32_MANDYA_01"
+          })
+        });
+        if (res.ok) {
+          await fetchLiveData();
+          return;
+        }
+      } catch (err) {
+        // Offline preset simulation fallback
+      }
+
+      const offlinePresets = {
+        normal_optimal: { moisture: 55, temp: 30, humidity: 62, lightLux: 640, pump: false, dur: 0 },
+        dry_drought: { moisture: 28, temp: 35, humidity: 42, lightLux: 920, pump: true, dur: 540 },
+        rain_incoming: { moisture: 35, temp: 26, humidity: 85, lightLux: 310, pump: false, dur: 0 },
+        heatwave_stress: { moisture: 38, temp: 41, humidity: 30, lightLux: 1100, pump: true, dur: 410 }
+      };
+      const p = offlinePresets[preset];
+      if (p) {
+        hasLiveBackend = true;
+        liveState.moisture = p.moisture;
+        liveState.temp = p.temp;
+        liveState.humidity = p.humidity;
+        liveState.lightLux = p.lightLux;
+        liveState.updatedAt = new Date().toLocaleTimeString();
+        if (agentMode === "human_approval" && p.pump) {
+          isPumpOn = false;
+          pendingApproval = true;
+          pendingDurationSec = p.dur;
+        } else {
+          isPumpOn = p.pump;
+          remainingSec = p.dur;
+          activeDurationSec = p.dur;
+        }
+        renderAllText();
+      }
+    }
+
+    async function completeTimerCycle() {
+      if (completingCycle) return;
+      completingCycle = true;
+      isPumpOn = false;
+      remainingSec = 0;
+      activeDurationSec = 0;
+      renderAllText();
+      try {
+        await fetch(API_BASE + "/api/pump-override", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "complete" })
+        });
+        await fetchLiveData();
+      } catch (err) {
+        // Standalone completion
+      } finally {
+        completingCycle = false;
+      }
+    }
+
+    async function fetchLiveData() {
+      try {
+        const [latestRes, aiRes, histRes, logRes] = await Promise.all([
+          fetch(API_BASE + "/api/latest"),
+          fetch(API_BASE + "/api/ai-insights"),
+          fetch(API_BASE + "/api/history?limit=24"),
+          fetch(API_BASE + "/api/decision-log?limit=8")
+        ]);
+        if (!latestRes.ok) return;
+
+        const latestData = await latestRes.json();
+        const aiData = aiRes.ok ? await aiRes.json() : null;
+        const histData = histRes.ok ? await histRes.json() : null;
+        const logData = logRes.ok ? await logRes.json() : null;
+
+        if (latestData.sdg_metrics) {
+          sdgMetrics = latestData.sdg_metrics;
+        }
+        if (histData && Array.isArray(histData.readings) && histData.readings.length > 0) {
+          historyData = histData.readings;
+        }
+        if (logData && Array.isArray(logData.events) && logData.events.length > 0) {
+          decisionLogs = logData.events;
+        }
+
+        const ctrl = latestData.pump_control || {};
+        agentMode = ctrl.agent_mode || "auto";
+        isManualMode = ctrl.control_mode === "manual";
+        pendingApproval = Boolean(ctrl.pending_approval);
+        pendingDurationSec = Number(ctrl.pending_duration_sec || 0);
+        pendingReason = ctrl.pending_reason || "";
+
+        if (!latestData.has_data || !latestData.latest) {
+          hasLiveBackend = false;
+          renderAllText();
+          return;
+        }
+
+        const r = latestData.latest;
+        hasLiveBackend = true;
+        isPumpOn = isManualMode
+          ? Boolean(ctrl.manual_pump_on)
+          : Boolean(ctrl.active_pump_on || r.effective_pump_command);
+
+        if (isPumpOn) {
+          remainingSec = Number(ctrl.remaining_sec || r.effective_duration_sec || 0);
+          activeDurationSec = Number(ctrl.active_duration_sec || remainingSec);
+          dispensedLiters = Number(ctrl.water_dispensed_liters || 0);
+        } else {
+          remainingSec = 0;
+          activeDurationSec = 0;
+          dispensedLiters = 0;
+        }
+
+        liveState = {
+          moisture: Number(r.soil_moisture),
+          temp: Number(r.temperature),
+          humidity: Number(r.humidity),
+          ph: Number(r.soil_ph),
+          lightLux: Number(r.light_lux ?? ((r.light_percent || 60) / 100) * 1200),
+          deviceId: r.device_id || "ESP32_MANDYA_01",
+          crop: aiData?.insight?.step2_crop_plan?.primary_recommended_crop || "",
+          durationSec: Number(r.effective_duration_sec || 0),
+          waterLiters: Number(
+            aiData?.insight?.step2_crop_plan?.water_plan?.estimated_liters_per_acre_day || 0
+          ),
+          npk: aiData?.insight?.step2_crop_plan?.npk_plan?.ratio_summary || "",
+          reason:
+            aiData?.insight?.step3_irrigation_action?.decision_reason ||
+            aiData?.insight?.ai_summary ||
+            "",
+          updatedAt: new Date(r.created_at).toLocaleTimeString()
+        };
+
+        renderAllText();
+      } catch (err) {
+        // Keep clean preview mode when backend is offline
+      }
+    }
+
+    /* 1-Second Live Countdown & Flow Dispensed Ticker */
+    setInterval(function () {
+      if (isPumpOn && remainingSec > 0) {
+        remainingSec = Math.max(0, remainingSec - 1);
+        dispensedLiters = Number((dispensedLiters + FLOW_RATE_LPS).toFixed(1));
+        updateCountdownDisplay();
+        if (remainingSec === 0) {
+          completeTimerCycle();
+        }
+      }
+    }, 1000);
+
+    document.getElementById("langSelect").addEventListener("change", function (e) {
+      currentLang = e.target.value;
+      renderAllText();
+      renderChatUI();
+    });
+
+    /* =====================================================================
+       FARMER AI CHATBOT WIDGET (OPENAI + MULTILINGUAL OFFLINE FALLBACK)
+       ===================================================================== */
+    const chatTranslations = {
+      en: {
+        fab: "Ask AgriMind AI",
+        title: "AgriMind Sahayak",
+        sub: "Live ESP32 + 1,000-record dataset advisor",
+        placeholder: "Ask about irrigation, crops, NPK, dataset...",
+        send: "Send",
+        thinking: "Checking live sensors & 21-day dataset...",
+        welcome: "Namaste! I can see your live ESP32 sensors, weather forecast, and 1,000 half-hourly field records (June 1-21). Ask me anything about irrigation, crops, or NPK!",
+        chip1: "Should I irrigate now?",
+        chip2: "Best crop for my soil?",
+        chip3: "Soil pH & NPK fertilizer?",
+        chip4: "21-day dataset summary",
+        engineOpenai: "OpenAI",
+        engineOffline: "Offline AI",
+        errorMsg: "Could not reach backend server. Please verify FastAPI is running on port 8000."
+      },
+      kn: {
+        fab: "AI ಕೃಷಿ ಸಹಾಯಕ",
+        title: "ಅಗ್ರಿಮೈಂಡ್ ಸಹಾಯಕ",
+        sub: "ಲೈವ್ ESP32 + 1,000 ಡೇಟಾ ಸಲಹೆಗಾರ",
+        placeholder: "ನೀರಾವರಿ, ಬೆಳೆ, NPK, ಡೇಟಾ ಬಗ್ಗೆ ಕೇಳಿ...",
+        send: "ಕಳುಹಿಸಿ",
+        thinking: "ಲೈವ್ ಸೆನ್ಸರ್ ಮತ್ತು 21 ದಿನಗಳ ಡೇಟಾ ಪರಿಶೀಲಿಸುತ್ತಿದೆ...",
+        welcome: "ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ ಲೈವ್ ESP32 ಸೆನ್ಸರ್ ಮತ್ತು 1,000 ಕೃಷಿ ಡೇಟಾ ದಾಖಲೆಗಳನ್ನು ನೋಡಬಲ್ಲೆ. ನೀರಾವರಿ, ಬೆಳೆ ಅಥವಾ ಗೊಬ್ಬರದ ಬಗ್ಗೆ ಕೇಳಿ!",
+        chip1: "ಈಗ ನೀರು ಬಿಡಬೇಕೇ?",
+        chip2: "ನನ್ನ ಮಣ್ಣಿಗೆ ಉತ್ತಮ ಬೆಳೆ?",
+        chip3: "pH ಮತ್ತು ಗೊಬ್ಬರ ಸಲಹೆ?",
+        chip4: "21 ದಿನಗಳ ಡೇಟಾ ಸಾರಾಂಶ",
+        engineOpenai: "OpenAI",
+        engineOffline: "ಆಫ್‌ಲೈನ್ AI",
+        errorMsg: "ಸರ್ವರ್ ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಬ್ಯಾಕೆಂಡ್ ಪರಿಶೀಲಿಸಿ."
+      },
+      hi: {
+        fab: "AI कृषि सहायक",
+        title: "एग्रीमाइंड सहायक",
+        sub: "लाइव ESP32 + 1,000 डेटासेट सलाहकार",
+        placeholder: "सिंचाई, फसल, NPK, डेटा के बारे में पूछें...",
+        send: "भेजें",
+        thinking: "लाइव सेंसर और 21-दिन का डेटा देखा जा रहा है...",
+        welcome: "नमस्ते! मैं आपके लाइव ESP32 सेंसर, मौसम और 1,000 कृषि डेटा रिकॉर्ड देख सकता हूँ। सिंचाई, फसल या खाद के बारे में पूछें!",
+        chip1: "क्या अभी सिंचाई करें?",
+        chip2: "मेरी मिट्टी के लिए सही फसल?",
+        chip3: "pH और खाद की सलाह?",
+        chip4: "21-दिन डेटा सारांश",
+        engineOpenai: "OpenAI",
+        engineOffline: "ऑफ़लाइन AI",
+        errorMsg: "बैकएंड सर्वर से संपर्क नहीं हो सका।"
+      },
+      ta: {
+        fab: "AI வேளாண் உதவியாளர்",
+        title: "அக்ரிமைண்ட் சஹாயக்",
+        sub: "நேரடி ESP32 + 1,000 தரவு ஆலோசகர்",
+        placeholder: "நீர்ப்பாசனம், பயிர், NPK, தரவு பற்றி கேளுங்கள்...",
+        send: "அனுப்பு",
+        thinking: "நேரடி சென்சார் & 21-நாள் தரவை சரிபார்க்கிறது...",
+        welcome: "வணக்கம்! உங்கள் ESP32 சென்சார்கள் மற்றும் 1,000 விவசாய தரவுகளை நான் பார்க்க முடிகிறது. பயிர், நீர், உரம் பற்றி கேளுங்கள்!",
+        chip1: "இப்போது தண்ணீர் பாய்ச்சலாமா?",
+        chip2: "என் மண்ணுக்கு சிறந்த பயிர்?",
+        chip3: "pH மற்றும் உர ஆலோசனை?",
+        chip4: "21-நாள் தரவு சுருக்கம்",
+        engineOpenai: "OpenAI",
+        engineOffline: "ஆஃப்லைன் AI",
+        errorMsg: "சேவையகத்தைத் தொடர்பு கொள்ள முடியவில்லை."
+      },
+      te: {
+        fab: "AI రైతు సహాయకుడు",
+        title: "అగ్రిమైండ్ సహాయక్",
+        sub: "లైవ్ ESP32 + 1,000 డేటా సలహాదారు",
+        placeholder: "నీటిపారుదల, పంట, NPK, డేటా గురించి అడగండి...",
+        send: "పంపండి",
+        thinking: "లైవ్ సెన్సార్ & 21-రోజుల డేటా పరిశీలిస్తోంది...",
+        welcome: "నమస్కారం! నేను మీ ESP32 సెన్సార్లు మరియు 1,000 వ్యవసాయ డేటా రికార్డులను చూడగలను. నీరు, పంట లేదా ఎరువులపై అడగండి!",
+        chip1: "ఇప్పుడు నీరు పెట్టాలా?",
+        chip2: "నా నేలకు ఉత్తమ పంట?",
+        chip3: "pH మరియు ఎరువుల సలహా?",
+        chip4: "21-రోజుల డేటా సారాంశం",
+        engineOpenai: "OpenAI",
+        engineOffline: "ఆఫ్‌లైన్ AI",
+        errorMsg: "బ్యాకెండ్ సర్వర్‌తో కనెక్ట్ కాలేదు."
+      },
+      ml: {
+        fab: "AI കർഷക സഹായി",
+        title: "അഗ്രിമൈൻഡ് സഹായക്",
+        sub: "തത്സമയ ESP32 + 1,000 ഡാറ്റാ സഹായി",
+        placeholder: "ജലസേചനം, വിള, NPK, ഡാറ്റ ചോദിക്കൂ...",
+        send: "അയക്കുക",
+        thinking: "സെൻസറുകളും 21-ദിവസത്തെ ഡാറ്റയും പരിശോധിക്കുന്നു...",
+        welcome: "നമസ്കാരം! നിങ്ങളുടെ ESP32 സെൻസറുകളും 1,000 കാർഷിക ഡാറ്റാ റെക്കോർഡുകളും എനിക്ക് കാണാം. വിള, നന, വളം എന്നിവ ചോദിക്കൂ!",
+        chip1: "ഇപ്പോൾ നനയ്ക്കണോ?",
+        chip2: "മണ്ണിന് അനുയോജ്യമായ വിള?",
+        chip3: "pH & വളപ്രയോഗ നിർദ്ദേശം?",
+        chip4: "21-ദിവസത്തെ ഡാറ്റ സംഗ്രഹം",
+        engineOpenai: "OpenAI",
+        engineOffline: "ഓഫ്‌ലൈൻ AI",
+        errorMsg: "ബാക്കെൻഡ് സെർവറുമായി ബന്ധപ്പെടാനായില്ല."
+      }
+    };
+
+    let chatHistory = [];
+    let lastChatEngineMode = "openai";
+    let isChatOpen = false;
+    let isChatSending = false;
+
+    function toggleChat(forceState) {
+      const panel = document.getElementById("chatPanel");
+      if (!panel) return;
+      isChatOpen = typeof forceState === "boolean" ? forceState : !isChatOpen;
+      panel.classList.toggle("open", isChatOpen);
+      if (isChatOpen) {
+        renderChatUI();
+        const input = document.getElementById("chatInput");
+        if (input) setTimeout(() => input.focus(), 60);
+      }
+    }
+
+    function appendChatMessage(role, text, isTempTyping) {
+      const box = document.getElementById("chatMessages");
+      if (!box) return null;
+      const bubble = document.createElement("div");
+      bubble.className = "chat-msg " + role + (isTempTyping ? " typing" : "");
+      bubble.innerHTML = escapeHtml(text).replace(/\n/g, "<br>");
+      box.appendChild(bubble);
+      box.scrollTop = box.scrollHeight;
+      return bubble;
+    }
+
+    function renderChatUI() {
+      const ct = chatTranslations[currentLang] || chatTranslations.en;
+      const fabLabel = document.getElementById("chatFabText");
+      const titleEl = document.getElementById("chatHeaderTitle");
+      const subEl = document.getElementById("chatHeaderSub");
+      const badgeEl = document.getElementById("chatEngineBadge");
+      const inputEl = document.getElementById("chatInput");
+      const sendBtn = document.getElementById("chatSendBtn");
+      const chip1 = document.getElementById("chatChip1");
+      const chip2 = document.getElementById("chatChip2");
+      const chip3 = document.getElementById("chatChip3");
+      const chip4 = document.getElementById("chatChip4");
+
+      if (!fabLabel || !titleEl) return;
+      fabLabel.textContent = ct.fab;
+      titleEl.textContent = ct.title;
+      subEl.textContent = ct.sub;
+      badgeEl.textContent = lastChatEngineMode === "openai" ? ct.engineOpenai : ct.engineOffline;
+      inputEl.placeholder = ct.placeholder;
+      sendBtn.textContent = ct.send;
+      chip1.textContent = ct.chip1;
+      chip2.textContent = ct.chip2;
+      chip3.textContent = ct.chip3;
+      if (chip4) chip4.textContent = ct.chip4;
+
+      const box = document.getElementById("chatMessages");
+      if (box && chatHistory.length === 0) {
+        box.innerHTML = "";
+        appendChatMessage("assistant", ct.welcome, false);
+      }
+    }
+
+    async function sendChatMessage(prefillText) {
+      if (isChatSending) return;
+      const inputEl = document.getElementById("chatInput");
+      const sendBtn = document.getElementById("chatSendBtn");
+      const ct = chatTranslations[currentLang] || chatTranslations.en;
+      const rawText = typeof prefillText === "string" ? prefillText : (inputEl ? inputEl.value : "");
+      const messageText = rawText.trim();
+      if (!messageText) return;
+
+      if (inputEl && typeof prefillText !== "string") {
+        inputEl.value = "";
+      }
+
+      isChatSending = true;
+      if (sendBtn) sendBtn.disabled = true;
+      appendChatMessage("user", messageText, false);
+      const typingBubble = appendChatMessage("assistant", ct.thinking, true);
+
+      try {
+        const res = await fetch(API_BASE + "/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: messageText,
+            language: currentLang,
+            history: chatHistory.slice(-6),
+            device_id: hasLiveBackend && liveState.deviceId ? liveState.deviceId : null
+          })
+        });
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status);
+        }
+        const data = await res.json();
+        if (typingBubble) typingBubble.remove();
+
+        const replyText = data.reply || ct.errorMsg;
+        lastChatEngineMode = data.engine_mode || "rule_based";
+        chatHistory.push({ role: "user", content: messageText });
+        chatHistory.push({ role: "assistant", content: replyText });
+        appendChatMessage("assistant", replyText, false);
+        renderChatUI();
+      } catch (err) {
+        if (typingBubble) typingBubble.remove();
+        appendChatMessage("assistant", ct.errorMsg, false);
+      } finally {
+        isChatSending = false;
+        if (sendBtn) sendBtn.disabled = false;
+        if (inputEl) inputEl.focus();
+      }
+    }
+
+    /* Initialize Dashboard */
+    renderAllText();
+    fetchLiveData();
+    setInterval(fetchLiveData, 5000);
+    window.addEventListener("DOMContentLoaded", renderChatUI);
+  </script>
+
+  <!-- Floating Farmer AI Chatbot Launcher & Panel -->
+  <button
+    type="button"
+    id="chatFab"
+    class="chat-fab"
+    onclick="toggleChat()"
+    aria-label="Open AgriMind AI Farmer Chatbot"
+  >
+    <span class="chat-fab-dot" aria-hidden="true"></span>
+    <span id="chatFabText">Ask AgriMind AI</span>
+  </button>
+
+  <section id="chatPanel" class="chat-panel" aria-label="AgriMind Farmer AI Chatbot">
+    <header class="chat-header">
+      <div class="chat-header-info">
+        <div class="chat-header-title-row">
+          <span id="chatHeaderTitle" class="chat-header-title">AgriMind Sahayak</span>
+          <span id="chatEngineBadge" class="chat-engine-badge">OpenAI</span>
+        </div>
+        <span id="chatHeaderSub" class="chat-header-sub">Live ESP32 &amp; weather aware advisor</span>
+      </div>
+      <button type="button" class="chat-close-btn" onclick="toggleChat(false)" aria-label="Close chat">
+        &times;
+      </button>
+    </header>
+
+    <div class="chat-chips">
+      <button type="button" id="chatChip1" class="chat-chip" onclick="sendChatMessage(this.textContent)">
+        Should I irrigate now?
+      </button>
+      <button type="button" id="chatChip2" class="chat-chip" onclick="sendChatMessage(this.textContent)">
+        Best crop for my soil?
+      </button>
+      <button type="button" id="chatChip3" class="chat-chip" onclick="sendChatMessage(this.textContent)">
+        Soil pH &amp; NPK fertilizer?
+      </button>
+      <button type="button" id="chatChip4" class="chat-chip" onclick="sendChatMessage(this.textContent)">
+        21-day dataset summary
+      </button>
+    </div>
+
+    <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+
+    <form
+      class="chat-input-row"
+      onsubmit="event.preventDefault(); sendChatMessage();"
+    >
+      <input
+        type="text"
+        id="chatInput"
+        class="chat-input"
+        placeholder="Ask about irrigation, crops, soil pH..."
+        autocomplete="off"
+      />
+      <button type="submit" id="chatSendBtn" class="chat-send-btn">Send</button>
+    </form>
+  </section>
+
+</body>
+</html>
